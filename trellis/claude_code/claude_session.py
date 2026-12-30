@@ -1,12 +1,15 @@
 from claude_agent_sdk import (
+    AssistantMessage,
     ClaudeAgentOptions,
     ResultMessage,
     StreamEvent,
+    ToolUseBlock,
     get_session_info,
     query,
 )
 
 from trellis.claude_code.claude_setup import find_claude
+from trellis.claude_code.claude_tools import describe_lookup, find_claude_tools
 from trellis.database.connection import DATA_FOLDER
 
 
@@ -18,6 +21,8 @@ class ClaudeSession:
         self.tool_servers = tool_servers
         self.get_history = get_history
         self.on_tool_start = on_tool_start
+        self.on_lookup = None
+        self.tool_sets = []
         self.model = None
         self.session_id = None
 
@@ -27,14 +32,15 @@ class ClaudeSession:
             self.session_id = None
             message = f"{self.get_history()}\n\n{message}"
 
+        claude_tools = find_claude_tools(self.tool_sets)
         options = ClaudeAgentOptions(
             cli_path=find_claude(),
             cwd=DATA_FOLDER,
             model=self.model,
             system_prompt=self.instructions,
-            tools=[],
+            tools=claude_tools,
             mcp_servers=self.tool_servers,
-            allowed_tools=["mcp__trellis"],
+            allowed_tools=["mcp__trellis", *claude_tools],
             setting_sources=[],
             strict_mcp_config=True,
             include_partial_messages=True,
@@ -53,5 +59,12 @@ class ClaudeSession:
                 elif delta.get("type") == "text_delta":
                     has_text = True
                     yield delta["text"]
+            elif isinstance(event, AssistantMessage):
+                for block in event.content:
+                    lookup = isinstance(block, ToolUseBlock) and describe_lookup(
+                        block.name, block.input
+                    )
+                    if lookup:
+                        self.on_lookup(lookup)
             elif isinstance(event, ResultMessage):
                 self.session_id = event.session_id

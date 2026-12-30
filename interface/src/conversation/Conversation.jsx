@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { stopWork } from "../python_bridge";
 import AgentIcon from "../shared/AgentIcon";
 import FormattedText from "../shared/FormattedText";
+import Lookups from "../shared/Lookups";
 import MessageBox from "../shared/MessageBox";
 import ThinkingDots from "../shared/ThinkingDots";
 import ConversationList from "./ConversationList";
@@ -150,6 +151,7 @@ function Message({ message, onSignIn }) {
         {message.kind && <AgentIcon kind={message.kind} />}
         {message.speaker}
       </div>
+      <Lookups lookups={message.lookups} />
       {message.text ? (
         <FormattedText text={message.text} />
       ) : (

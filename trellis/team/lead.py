@@ -29,6 +29,7 @@ class Lead:
         self.session = ClaudeSession(
             "", {"trellis": create_team_tools(self)}, self._describe_history, self._show_tool_start
         )
+        self.session.tool_sets = ["web"]
 
         conversation = queries.read_conversation(conversation_id)
         self.conversation_id = conversation_id
@@ -114,9 +115,11 @@ class Lead:
         agent = next(agent for agent in self.agents if agent["id"] == agent_id)
         self.record("message", {"speaker": "You", "to": agent["name"], "text": message})
         self.person_messages.append(f"(To {agent['name']}) {message}")
+        session = self.find_team_agent(agent).session
         reply = await self._show_reply(
             {"speaker": agent["name"], "kind": agent["kind"]},
-            self.find_team_agent(agent).session.stream_reply(
+            session,
+            session.stream_reply(
                 f"You are {agent['name']}. Your job: {agent['job']}\n\n"
                 f"The person is talking to you directly. Reply to them:\n{message}"
             ),
@@ -136,6 +139,7 @@ class Lead:
             self.team_agents[agent_id] = team_agent
         team_agent = self.team_agents[agent_id]
         team_agent.session.model = agent.get("model") or self.default_model
+        team_agent.session.tool_sets = agent.get("tools") or []
         return team_agent
 
     async def ask_person(self, agent, question):
@@ -169,20 +173,28 @@ class Lead:
         )
         await self._show_reply(
             {"speaker": "Lead", "kind": "lead"},
+            self.session,
             fill_in_items(self.session.stream_reply(message), self.items),
         )
 
-    async def _show_reply(self, speaker, reply):
+    async def _show_reply(self, speaker, session, reply):
         """Show a reply as it is written, and save it, even if it is stopped halfway."""
-        self.call_page("startMessage", speaker)
         written = ""
+        lookups = []
+
+        def show_lookup(lookup):
+            lookups.append(lookup)
+            self.call_page("addLookup", lookup)
+
+        session.on_lookup = show_lookup
+        self.call_page("startMessage", speaker)
         try:
             async for text in reply:
                 written += text
                 self.call_page("addToMessage", text)
         finally:
             if written:
-                self.record("message", {**speaker, "text": written})
+                self.record("message", {**speaker, "text": written, "lookups": lookups})
             self.save_photo()
         return written
 
@@ -226,6 +238,6 @@ def take_first_photo():
 
 def describe_team(agents):
     return [
-        {key: agent.get(key) for key in ("name", "kind", "model", "job", "needs")}
+        {key: agent.get(key) for key in ("name", "kind", "model", "job", "tools", "needs")}
         for agent in agents
     ]

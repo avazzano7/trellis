@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import AgentIcon from "../shared/AgentIcon";
+import { describeLookup } from "../shared/Lookups";
 import ThinkingDots from "../shared/ThinkingDots";
 import Timer from "../shared/Timer";
+import WebIcon from "../shared/WebIcon";
 import { canConnect, changeAgent, connect, disconnect } from "../team_editing";
 import { fitTeam, moveView, zoomView } from "./canvas_view";
 import { CARD_HEIGHT, CARD_WIDTH, drawCurve, LEAD, layOutTeam } from "./team_layout";
@@ -22,6 +24,7 @@ const LEAD_CARD = {
   name: "Lead",
   kind: "lead",
   job: "Talks with you and runs the team.",
+  tools: ["web"],
 };
 
 export default function Canvas({
@@ -347,7 +350,11 @@ function lineName(link) {
 
 function CardContent({ agent, progress, model }) {
   const status = progress?.status;
-  const newestWork = status === "working" && plainText(progress.work).slice(-110);
+  const newestWork =
+    status === "working" &&
+    (progress.isLookingUp
+      ? describeLookup(progress.lookups.at(-1))
+      : plainText(progress.work).slice(-110));
 
   return (
     <>
@@ -366,7 +373,10 @@ function CardContent({ agent, progress, model }) {
       <p>{newestWork || agent.job}</p>
       <footer>
         <span>{model}</span>
-        <Timer progress={progress} />
+        {agent.tools?.includes("web") && <WebIcon />}
+        <span className="timer">
+          <Timer progress={progress} />
+        </span>
       </footer>
     </>
   );

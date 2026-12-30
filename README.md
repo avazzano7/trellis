@@ -58,6 +58,7 @@ erDiagram
         text kind "sets the icon and color"
         text model
         text job
+        list tools "what it can use, such as web"
         list needs "names of the agents it uses work from"
         object place "only if its card was moved"
     }
@@ -74,6 +75,7 @@ Only `conversations`, `events` and `saved_teams` are real tables. `photo` and `a
 | `status` | An agent moved on | `id`, `status` |
 | `brief` | An agent was given its work | `id`, `brief`, and `received`, the full text it got |
 | `work` | An agent wrote something | `id`, `text` |
+| `lookup` | An agent searched the web or read a page | `id`, `lookup` |
 | `question` | An agent asked you something | `speaker`, `kind`, `agentId`, `text` |
 | `answer` | You answered | `agentId`, `answer`, and `told_agents`, the text the team got |
 
@@ -94,6 +96,7 @@ You ask for a welcome email. A Writer drafts it, and an Editor who uses the Writ
       "kind": "writer",
       "model": "sonnet",
       "job": "Writes the full piece.",
+      "tools": [],
       "needs": []
     },
     {
@@ -102,6 +105,7 @@ You ask for a welcome email. A Writer drafts it, and an Editor who uses the Writ
       "kind": "checker",
       "model": "haiku",
       "job": "Makes it clearer and warmer.",
+      "tools": [],
       "needs": ["Writer"],
       "place": { "left": 40, "top": 392 }
     }

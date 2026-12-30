@@ -3,7 +3,7 @@ import { listenToPython } from "./python_bridge";
 
 const UNFINISHED = ["waiting", "working", "asking"];
 
-// What each agent is doing: { [id]: { status, work, startedAt, seconds, brief, received } }
+// What each agent is doing: { [id]: { status, work, startedAt, seconds, brief, received, lookups } }
 export function useAgentProgress() {
   const [progress, setProgress] = useState({});
 
@@ -17,8 +17,11 @@ export function useAgentProgress() {
   useEffect(() => {
     listenToPython({
       showStatus: ({ id, status }) => change(id, (agent) => changeStatus(agent, status)),
-      showBrief: ({ id, brief, received }) => change(id, () => ({ brief, received })),
-      addToWork: ({ id, text }) => change(id, (agent) => ({ work: agent.work + text })),
+      showBrief: ({ id, brief, received }) => change(id, () => ({ brief, received, lookups: [] })),
+      addAgentLookup: ({ id, lookup }) =>
+        change(id, (agent) => ({ lookups: [...(agent.lookups ?? []), lookup], isLookingUp: true })),
+      addToWork: ({ id, text }) =>
+        change(id, (agent) => ({ work: agent.work + text, isLookingUp: false })),
       showStopped() {
         setProgress((current) =>
           Object.fromEntries(

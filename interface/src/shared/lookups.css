@@ -1,0 +1,25 @@
+.lookups {
+  margin-bottom: 10px;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.lookups summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.lookups summary svg {
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+.lookups ul {
+  margin: 6px 0 0;
+  padding-left: 22px;
+  overflow-wrap: anywhere;
+}
+
+.lookups a {
+  color: inherit;
+}

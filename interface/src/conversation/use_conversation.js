@@ -26,10 +26,18 @@ export function useConversation(startSignIn) {
     });
   }
 
+  function addLookup(lookup) {
+    setMessages((current) => {
+      const last = current[current.length - 1];
+      return [...current.slice(0, -1), { ...last, lookups: [...(last.lookups ?? []), lookup] }];
+    });
+  }
+
   useEffect(() => {
     listenToPython({
       startMessage,
       addToMessage,
+      addLookup,
       showCanContinue: setCanContinue,
       showSignedOut: () =>
         startMessage({

@@ -46,8 +46,20 @@ const TEMPLATES = {
     ),
   ],
   Decision: [
-    agent("Case for", "analyst", "Makes the strongest honest case for the first option."),
-    agent("Case against", "analyst", "Makes the strongest honest case for the alternative."),
+    agent(
+      "Case for",
+      "analyst",
+      "Makes the strongest honest case for the first option.",
+      [],
+      ["web"],
+    ),
+    agent(
+      "Case against",
+      "analyst",
+      "Makes the strongest honest case for the alternative.",
+      [],
+      ["web"],
+    ),
     agent(
       "Decider",
       "manager",
@@ -60,17 +72,22 @@ const TEMPLATES = {
       "Background",
       "researcher",
       "Explains what is known about the topic and how sure each point is.",
+      [],
+      ["web"],
     ),
     agent(
       "Other views",
       "researcher",
       "Looks for disagreements, exceptions and what is often missed.",
+      [],
+      ["web"],
     ),
     agent(
       "Fact checker",
       "checker",
       "Compares both sets of findings. Flags claims that are weak, outdated or in conflict.",
       ["Background", "Other views"],
+      ["web"],
     ),
     agent(
       "Report writer",
@@ -107,6 +124,6 @@ export function copyTeam(team) {
   return team.map((agent, index) => ({ ...agent, id: `agent-${Date.now()}-${index}` }));
 }
 
-function agent(name, kind, job, needs = []) {
-  return { name, kind, job, needs };
+function agent(name, kind, job, needs = [], tools = []) {
+  return { name, kind, job, needs, tools };
 }

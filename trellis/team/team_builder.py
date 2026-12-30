@@ -2,6 +2,8 @@ from uuid import uuid4
 
 from claude_agent_sdk import create_sdk_mcp_server, tool
 
+from trellis.claude_code.claude_tools import TOOL_SETS
+
 AGENT_KINDS = ["manager", "researcher", "analyst", "builder", "checker", "writer", "other"]
 
 TEAM_SCHEMA = {
@@ -16,9 +18,13 @@ TEAM_SCHEMA = {
                     "kind": {"type": "string", "enum": AGENT_KINDS},
                     "model": {"type": "string"},
                     "job": {"type": "string"},
+                    "tools": {
+                        "type": "array",
+                        "items": {"type": "string", "enum": list(TOOL_SETS)},
+                    },
                     "needs": {"type": "array", "items": {"type": "string"}},
                 },
-                "required": ["name", "kind", "model", "job", "needs"],
+                "required": ["name", "kind", "model", "job", "tools", "needs"],
             },
         },
     },

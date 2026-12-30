@@ -28,7 +28,9 @@ def read_story(events):
                 finished_work = {}
             case "brief":
                 agent = progress.setdefault(data["id"], {})
-                agent.update(brief=data["brief"], received=data["received"])
+                agent.update(brief=data["brief"], received=data["received"], lookups=[])
+            case "lookup":
+                progress[data["id"]]["lookups"].append(data["lookup"])
             case "work":
                 progress.setdefault(data["id"], {})["work"] = data["text"]
             case "status":

@@ -27,8 +27,16 @@ async def run_team(lead):
         async with free_places:
             show_status(agent, "working")
             work = ""
+
+            def show_lookup(lookup):
+                found = {"id": agent["id"], "lookup": lookup}
+                lead.record("lookup", found)
+                lead.call_page("addAgentLookup", found)
+
+            session = lead.find_team_agent(agent).session
+            session.on_lookup = show_lookup
             try:
-                async for text in lead.find_team_agent(agent).session.stream_reply(message):
+                async for text in session.stream_reply(message):
                     work += text
                     lead.call_page("addToWork", {"id": agent["id"], "text": text})
             finally:

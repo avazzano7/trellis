@@ -1,5 +1,6 @@
 import AgentIcon from "../shared/AgentIcon";
 import FormattedText from "../shared/FormattedText";
+import Lookups from "../shared/Lookups";
 import MessageBox from "../shared/MessageBox";
 import ModelChoice from "../shared/ModelChoice";
 import Timer from "../shared/Timer";
@@ -24,7 +25,7 @@ export default function AgentPanel({
   onSend,
   onClose,
 }) {
-  const { status, work, brief, received } = progress ?? {};
+  const { status, work, brief, received, lookups } = progress ?? {};
   const others = team.filter((other) => other.id !== agent.id);
 
   function saveText(event, field) {
@@ -88,6 +89,19 @@ export default function AgentPanel({
                   onBlur={(event) => saveText(event, "job")}
                 />
               </label>
+              <strong>Can use</strong>
+              <label className="need">
+                <input
+                  type="checkbox"
+                  checked={agent.tools?.includes("web") ?? false}
+                  onChange={(event) =>
+                    onEdit(
+                      changeAgent(team, agent.id, { tools: event.target.checked ? ["web"] : [] }),
+                    )
+                  }
+                />
+                Web search
+              </label>
               {others.length > 0 && <strong>Uses work from</strong>}
               {others.map((other) => (
                 <label key={other.id} className="need">
@@ -120,6 +134,7 @@ export default function AgentPanel({
           <h3>
             Work{status && ` · ${status} `} <Timer progress={progress} />
           </h3>
+          <Lookups lookups={lookups} />
           {work ? <FormattedText text={work} /> : <p className="nothing-yet">Nothing yet.</p>}
         </div>
       </div>

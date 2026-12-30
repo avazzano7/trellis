@@ -26,7 +26,18 @@ export function addAgent(team, kind, model) {
   const { name, job } = NEW_AGENTS[kind];
   let freeName = name;
   for (let number = 2; hasName(team, freeName); number++) freeName = `${name} ${number}`;
-  return [...team, { id: `agent-${Date.now()}`, name: freeName, kind, model, job, needs: [] }];
+  return [
+    ...team,
+    {
+      id: `agent-${Date.now()}`,
+      name: freeName,
+      kind,
+      model,
+      job,
+      tools: kind === "researcher" ? ["web"] : [],
+      needs: [],
+    },
+  ];
 }
 
 export function hasName(team, name) {
