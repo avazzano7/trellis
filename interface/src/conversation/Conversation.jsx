@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
-import { listenToPython, sendMessage, stopWork } from "../python_bridge";
+import { answerQuestion, listenToPython, sendMessage, stopWork } from "../python_bridge";
 import AgentIcon from "../shared/AgentIcon";
 import FormattedText from "../shared/FormattedText";
+import ThinkingDots from "../shared/ThinkingDots";
+import Question from "./Question";
 import "./conversation.css";
 
-export default function Conversation({ working, setWorking }) {
+export default function Conversation({ working, workingAgents, setWorking }) {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
   const [collapsed, setCollapsed] = useState(false);
+  const [width, setWidth] = useState("33%");
   const [seenCount, setSeenCount] = useState(0);
 
   function startMessage(speaker, text = "") {
@@ -22,8 +25,36 @@ export default function Conversation({ working, setWorking }) {
   }
 
   useEffect(() => {
-    listenToPython({ startMessage, addToMessage });
+    listenToPython({
+      startMessage,
+      addToMessage,
+      showQuestion({ id, name, kind, question }) {
+        setMessages((current) => [
+          ...current,
+          { speaker: name, kind, agentId: id, text: question, isQuestion: true },
+        ]);
+        setCollapsed(false);
+      },
+    });
   }, []);
+
+  // Nobody is waiting for an answer once the work has ended or been stopped.
+  function closeOpenQuestions() {
+    setMessages((current) =>
+      current.map((message) =>
+        message.isQuestion && message.answer === undefined
+          ? { ...message, isClosed: true }
+          : message,
+      ),
+    );
+  }
+
+  function answer(question, text) {
+    setMessages((current) =>
+      current.map((message) => (message === question ? { ...message, answer: text } : message)),
+    );
+    answerQuestion(question.agentId, text);
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -37,6 +68,7 @@ export default function Conversation({ working, setWorking }) {
     } catch (error) {
       startMessage("Trellis", "Something went wrong: " + error);
     }
+    closeOpenQuestions();
     setWorking(false);
   }
 
@@ -44,6 +76,11 @@ export default function Conversation({ working, setWorking }) {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
     event.currentTarget.form.requestSubmit();
+  }
+
+  function handleResize(event) {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    setWidth(window.innerWidth - event.clientX);
   }
 
   function collapse() {
@@ -68,16 +105,34 @@ export default function Conversation({ working, setWorking }) {
   }
 
   return (
-    <section className="conversation">
+    <section className="conversation" style={{ width }}>
+      <div
+        className="resize-handle"
+        title="Drag to resize"
+        onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+        onPointerMove={handleResize}
+      />
       <header>
         <h2>Conversation</h2>
         <button onClick={collapse}>Hide</button>
       </header>
       <div className="messages">
         <div>
-          {visibleMessages.map((message, index) => (
-            <Message key={index} message={message} />
-          ))}
+          {visibleMessages.map((message, index) =>
+            message.isQuestion ? (
+              <Question key={index} message={message} onAnswer={(text) => answer(message, text)} />
+            ) : (
+              <Message key={index} message={message} />
+            ),
+          )}
+          {working &&
+            workingAgents.map((agent) => (
+              <div key={agent.id} className="activity" data-kind={agent.kind}>
+                <AgentIcon kind={agent.kind} />
+                {agent.name} is working
+                <ThinkingDots />
+              </div>
+            ))}
         </div>
       </div>
       <form onSubmit={handleSubmit}>
@@ -117,7 +172,10 @@ function Message({ message }) {
       {message.text ? (
         <FormattedText text={message.text} />
       ) : (
-        <span className="thinking">Thinking…</span>
+        <span className="thinking" data-kind="lead">
+          Thinking
+          <ThinkingDots />
+        </span>
       )}
     </div>
   );

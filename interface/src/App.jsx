@@ -15,6 +15,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(null);
   const [view, setView] = useState(null); // null keeps the whole team in view
   const [working, setWorking] = useState(false);
+  const [designing, setDesigning] = useState(false);
 
   function showTeam(newTeam) {
     setTeams((current) => ({ team: newTeam, past: [...current.past, current.team] }));
@@ -42,7 +43,9 @@ export default function App() {
       showTeam(newTeam) {
         showTeam(newTeam);
         setView(null);
+        setDesigning(false);
       },
+      showDesigning: () => setDesigning(true),
       showStatus({ id, status }) {
         setStatuses((current) => ({ ...current, [id]: status }));
         if (status === "working") setWork((current) => ({ ...current, [id]: "" }));
@@ -87,6 +90,7 @@ export default function App() {
           team={team}
           statuses={statuses}
           working={working}
+          designing={designing && working}
           selectedId={selectedId}
           view={view}
           onViewChange={setView}
@@ -105,7 +109,14 @@ export default function App() {
           onClose={() => setSelectedId(null)}
         />
       )}
-      <Conversation working={working} setWorking={setWorking} />
+      <Conversation
+        working={working}
+        workingAgents={team.filter((agent) => statuses[agent.id] === "working")}
+        setWorking={(isWorking) => {
+          setWorking(isWorking);
+          setDesigning(false);
+        }}
+      />
     </div>
   );
 }
@@ -114,7 +125,7 @@ function markUnfinishedAsStopped(statuses) {
   return Object.fromEntries(
     Object.entries(statuses).map(([id, status]) => [
       id,
-      status === "waiting" || status === "working" ? "stopped" : status,
+      ["waiting", "working", "asking"].includes(status) ? "stopped" : status,
     ]),
   );
 }

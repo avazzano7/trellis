@@ -6,6 +6,10 @@ export function saveTeam(team) {
   return window.pywebview.api.save_team(team);
 }
 
+export function answerQuestion(agentId, answer) {
+  return window.pywebview.api.answer_question(agentId, answer);
+}
+
 export function stopWork() {
   return window.pywebview.api.stop_work();
 }

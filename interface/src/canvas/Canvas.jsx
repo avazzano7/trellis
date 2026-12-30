@@ -1,9 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import AgentIcon from "../shared/AgentIcon";
+import ThinkingDots from "../shared/ThinkingDots";
 import { canConnect, changeAgent, connect, disconnect } from "../team_editing";
 import { fitTeam, moveView, zoomView } from "./canvas_view";
 import { CARD_HEIGHT, CARD_WIDTH, drawCurve, LEAD, layOutTeam } from "./team_layout";
 import "./canvas.css";
+
+const ACTIVE_STATUSES = ["working", "Thinking", "Designing the team"];
+const STATUS_NAMES = { asking: "Needs your answer" };
+
+// Drawn on the canvas while the Lead designs its first team.
+const SKETCH = layOutTeam([
+  { name: "first", needs: [] },
+  { name: "second", needs: [] },
+  { name: "last", needs: ["first", "second"] },
+]);
 
 const LEAD_CARD = {
   id: LEAD,
@@ -16,6 +27,7 @@ export default function Canvas({
   team,
   statuses,
   working,
+  designing,
   selectedId,
   view,
   onViewChange,
@@ -30,13 +42,17 @@ export default function Canvas({
   const [size, setSize] = useState({ width: 800, height: 700 });
   const canvas = useRef(null);
 
-  const currentView = view ?? fitTeam(layOutTeam(team), size);
+  const sketching = designing && team.length === 0;
+  const currentView = view ?? fitTeam(sketching ? SKETCH : layOutTeam(team), size);
   const { places, links } = layOutTeam(
     drag?.place
       ? team.map((agent) => (agent.id === drag.id ? { ...agent, place: drag.place } : agent))
       : team,
   );
   const lineToDelete = !working && links.find((link) => lineName(link) === hoveredLine);
+  const kindOf = { [LEAD]: "lead", ...Object.fromEntries(team.map((a) => [a.name, a.kind])) };
+  const teamIsBusy = team.some(({ id }) => ["working", "asking"].includes(statuses[id]));
+  const leadIsThinking = working && !teamIsBusy;
   const statusOf = Object.fromEntries(team.map((agent) => [agent.name, statuses[agent.id]]));
 
   useEffect(() => {
@@ -149,7 +165,9 @@ export default function Canvas({
 
   function lineClass(link) {
     if (!working && lineName(link) === hoveredLine) return "line deleting";
-    const line = statusOf[link.to] === "working" ? "line moving" : "line";
+    let line = link.from === LEAD ? "line from-lead" : "line";
+    if (statusOf[link.to] === "working") line = "line moving";
+    else if (statusOf[link.from] === "done") line = "line finished";
     if (hovered === null) return line;
     return link.from === hovered || link.to === hovered ? `${line} lit` : `${line} faded`;
   }
@@ -180,7 +198,10 @@ export default function Canvas({
       >
         <svg>
           {links.map((link) => (
-            <path key={lineName(link)} className={lineClass(link)} d={link.path} />
+            <g key={lineName(link)} data-kind={kindOf[link.from]}>
+              <path className={lineClass(link)} d={link.path} />
+              {statusOf[link.to] === "working" && <TravelingDots path={link.path} />}
+            </g>
           ))}
           {!working &&
             links
@@ -209,13 +230,16 @@ export default function Canvas({
         </svg>
 
         <article
-          className="agent lead"
+          className={leadIsThinking ? "agent lead thinking" : "agent lead"}
           data-kind="lead"
           style={cardPlace(LEAD)}
           onMouseEnter={() => setHovered(LEAD)}
           onMouseLeave={() => setHovered(null)}
         >
-          <CardContent agent={LEAD_CARD} />
+          <CardContent
+            agent={LEAD_CARD}
+            status={designing ? "Designing the team" : leadIsThinking ? "Thinking" : undefined}
+          />
         </article>
 
         {team.map((agent) => (
@@ -249,7 +273,8 @@ export default function Canvas({
           </article>
         ))}
 
-        {team.length === 0 && (
+        {sketching && <Sketch />}
+        {team.length === 0 && !designing && (
           <p className="hint">No team yet. Ask the Lead to build one, or add an agent yourself.</p>
         )}
         {lineToDelete && (
@@ -268,6 +293,36 @@ export default function Canvas({
   );
 }
 
+// Shows work flowing along a line to the agent that is using it.
+function TravelingDots({ path }) {
+  return ["0s", "-0.8s"].map((begin) => (
+    <circle key={begin} className="traveling-dot" r="5">
+      <animateMotion path={path} begin={begin} dur="1.6s" repeatCount="indefinite" />
+    </circle>
+  ));
+}
+
+function Sketch() {
+  return (
+    <svg className="sketch">
+      {SKETCH.links.map((link) => (
+        <path key={lineName(link)} pathLength="1" d={link.path} />
+      ))}
+      {["first", "second", "last"].map((name) => (
+        <rect
+          key={name}
+          pathLength="1"
+          x={SKETCH.places[name].left}
+          y={SKETCH.places[name].top}
+          width={CARD_WIDTH}
+          height={CARD_HEIGHT}
+          rx="13"
+        />
+      ))}
+    </svg>
+  );
+}
+
 function lineName(link) {
   return `${link.from} to ${link.to}`;
 }
@@ -279,7 +334,12 @@ function CardContent({ agent, status }) {
         <AgentIcon kind={agent.kind} />
         <div>
           <strong>{agent.name}</strong>
-          {status && <small>{status}</small>}
+          {status && (
+            <small>
+              {STATUS_NAMES[status] ?? status}
+              {ACTIVE_STATUSES.includes(status) && <ThinkingDots />}
+            </small>
+          )}
         </div>
       </header>
       <p>{agent.job}</p>

@@ -91,14 +91,31 @@
 
 .line {
   fill: none;
-  stroke: var(--wire);
+  stroke: color-mix(in srgb, var(--kind) 50%, var(--background));
+  stroke-width: 2.5;
+  transition:
+    stroke 0.3s,
+    opacity 0.15s;
+}
+
+.line.from-lead {
+  stroke-dasharray: 1 8;
+  stroke-linecap: round;
+}
+
+.line.finished {
+  stroke: var(--kind);
+}
+
+.traveling-dot {
+  fill: var(--kind);
+  stroke: var(--background);
   stroke-width: 2;
-  transition: opacity 0.15s;
 }
 
 .line.lit {
-  stroke: var(--ink);
-  stroke-width: 3;
+  stroke: var(--kind);
+  stroke-width: 4;
 }
 
 .line.faded {
@@ -152,9 +169,58 @@
 }
 
 .line.moving {
-  stroke: var(--ink);
-  stroke-dasharray: 8 6;
+  stroke: var(--kind);
+  stroke-dasharray: 7 8;
   animation: flow 0.6s linear infinite;
+}
+
+.agent.thinking {
+  animation: glow 1.4s ease-in-out infinite;
+}
+
+.agent.asking {
+  border-color: var(--warning);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--warning) 25%, transparent);
+}
+
+.agent.asking small {
+  color: var(--warning);
+  text-transform: none;
+}
+
+.agent.lead small {
+  text-transform: none;
+}
+
+.sketch * {
+  fill: none;
+  stroke: var(--wire);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  animation: sketch 2.4s ease-in-out infinite;
+}
+
+.sketch rect {
+  animation-delay: 0.3s;
+}
+
+.sketch rect:last-child {
+  animation-delay: 0.7s;
+}
+
+@keyframes sketch {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  60%,
+  80% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
 }
 
 @keyframes glow {
@@ -165,14 +231,24 @@
 
 @keyframes flow {
   to {
-    stroke-dashoffset: -14;
+    stroke-dashoffset: -15;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .traveling-dot {
+    display: none;
+  }
+
   .agent.working,
+  .agent.thinking,
+  .sketch *,
   .line.moving {
     animation: none;
+  }
+
+  .sketch * {
+    stroke-dasharray: none;
   }
 }
 

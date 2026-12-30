@@ -14,6 +14,7 @@ def open_window():
         width=1280,
         height=800,
         background_color="#121312",
+        text_select=True,
     )
     window.events.closing += bridge.stop_work
     webview.start()

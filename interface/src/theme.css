@@ -88,6 +88,6 @@ button:hover:enabled {
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-width: 0;
+  min-width: 444px;
   height: 100vh;
 }

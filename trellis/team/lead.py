@@ -1,7 +1,9 @@
+import asyncio
 import json
 from pathlib import Path
 
 from trellis.claude_code.claude_session import ClaudeSession
+from trellis.team.kept_items import fill_in_items
 from trellis.team.team_builder import create_team_tools
 from trellis.team.team_run import run_team
 
@@ -16,12 +18,15 @@ class Lead:
         self.agents = []
         self.known_team = []
         self.briefs = None
-        self.agent_sessions = {}
+        self.team_agents = {}
+        self.items = {}
+        self.open_questions = {}
         self.person_messages = []
         self.is_unfinished = False
         self.session = ClaudeSession(
             LEAD_PROMPT.read_text(encoding="utf-8"),
             {"trellis": create_team_tools(self)},
+            self._show_tool_start,
         )
 
     async def answer(self, message):
@@ -43,8 +48,24 @@ class Lead:
 
     async def _speak(self, message):
         self.call_page("startMessage", "Lead")
-        async for text in self.session.stream_reply(message):
+        async for text in fill_in_items(self.session.stream_reply(message), self.items):
             self.call_page("addToMessage", text)
+
+    def _show_tool_start(self, tool_name):
+        if tool_name.endswith("build_team"):
+            self.call_page("showDesigning", None)
+
+    async def ask_person(self, agent, question):
+        self.open_questions[agent["id"]] = asyncio.get_running_loop().create_future()
+        self.call_page("showQuestion", {**agent, "question": question})
+        answer = await self.open_questions[agent["id"]]
+        self.person_messages.append(f"(Asked by {agent['name']}: {question}) {answer}")
+        return answer
+
+    def receive_answer(self, agent_id, answer):
+        question = self.open_questions[agent_id]
+        if not question.done():
+            question.set_result(answer or "Use your best judgment, and say what you assumed.")
 
 
 def describe_team(agents):

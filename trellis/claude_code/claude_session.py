@@ -4,9 +4,10 @@ from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, StreamEvent, que
 
 
 class ClaudeSession:
-    def __init__(self, instructions, tool_servers):
+    def __init__(self, instructions, tool_servers, on_tool_start=None):
         self.instructions = instructions
         self.tool_servers = tool_servers
+        self.on_tool_start = on_tool_start
         self.session_id = None
 
     async def stream_reply(self, message):
@@ -29,6 +30,8 @@ class ClaudeSession:
                 delta = event.event.get("delta", {})
                 if block.get("type") == "text" and has_text:
                     yield "\n\n"
+                elif block.get("type") == "tool_use" and self.on_tool_start:
+                    self.on_tool_start(block["name"])
                 elif delta.get("type") == "text_delta":
                     has_text = True
                     yield delta["text"]

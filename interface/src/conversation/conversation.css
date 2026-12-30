@@ -1,14 +1,34 @@
 .conversation {
   display: flex;
-  flex: none;
+  position: relative;
+  flex: 0 1 auto;
   flex-direction: column;
-  width: 440px;
+  min-width: 340px;
   height: 100vh;
   background: var(--panel);
   border-left: 1px solid var(--border);
 }
 
+.resize-handle {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.resize-handle:hover,
+.resize-handle:active {
+  background: linear-gradient(to right, transparent 3px, var(--dim) 3px 6px, transparent 6px);
+}
+
 .conversation.collapsed {
+  flex: none;
+  min-width: 0;
   width: 60px;
   align-items: center;
   padding-top: 12px;
@@ -69,7 +89,7 @@
   height: 26px;
 }
 
-.message.from-you {
+.from-you {
   margin-left: 48px;
   padding: 10px 14px;
   background: var(--soft);
@@ -78,12 +98,45 @@
   white-space: pre-wrap;
 }
 
-.message .thinking {
-  color: var(--dim);
-  animation: breathe 1.6s ease-in-out infinite;
+.message .from-you {
+  margin-top: 12px;
 }
 
-.conversation form {
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.conversation .answer textarea {
+  flex: 1 1 100%;
+  background: var(--background);
+}
+
+.not-answered {
+  margin: 8px 0 0;
+  color: var(--dim);
+}
+
+.message .thinking {
+  color: var(--dim);
+}
+
+.activity {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+  color: var(--dim);
+}
+
+.activity .agent-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.conversation > form {
   display: flex;
   gap: 8px;
   align-items: flex-end;
@@ -105,7 +158,7 @@
   resize: none;
 }
 
-.conversation form button {
+.conversation > form button {
   min-height: 42px;
 }
 
@@ -113,16 +166,4 @@
   background: var(--ink);
   border-color: var(--ink);
   color: var(--panel);
-}
-
-@keyframes breathe {
-  50% {
-    opacity: 0.4;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .message .thinking {
-    animation: none;
-  }
 }

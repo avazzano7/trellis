@@ -18,6 +18,9 @@ class WindowBridge:
     def save_team(self, agents):
         self._lead.agents = agents
 
+    def answer_question(self, agent_id, answer):
+        self._loop.call_soon_threadsafe(self._lead.receive_answer, agent_id, answer)
+
     def stop_work(self):
         if self._answer and not self._answer.done():
             self._loop.call_soon_threadsafe(self._answer.cancel)
