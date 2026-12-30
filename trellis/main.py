@@ -1,15 +1,12 @@
 import webview
 
-PAGE = """
-<body style="font-family: Segoe UI; padding: 40px">
-  <h1>Trellis</h1>
-  <p>Your Lead will live here.</p>
-</body>
-"""
+from trellis.window_bridge import WindowBridge
+
+INTERFACE_URL = "http://localhost:5173"
 
 
 def open_window():
-    webview.create_window("Trellis", html=PAGE, width=1280, height=800)
+    webview.create_window("Trellis", INTERFACE_URL, js_api=WindowBridge(), width=1280, height=800)
     webview.start()
 
 
