@@ -3,22 +3,33 @@ import json
 
 import webview
 
-from trellis.team.lead import start_lead_session
+from trellis.team.lead import Lead
 
 
 class WindowBridge:
     def __init__(self):
-        self._lead_session = start_lead_session(self._show_team)
+        self._lead = Lead(call_page)
+        self._loop = None
+        self._answer = None
 
     def send_message(self, message):
-        asyncio.run(self._stream_reply(message))
+        asyncio.run(self._answer_message(message))
 
-    async def _stream_reply(self, message):
-        async for text in self._lead_session.stream_reply(message):
-            self._call_page("addToReply", text)
+    def stop_work(self):
+        if self._answer and not self._answer.done():
+            self._loop.call_soon_threadsafe(self._answer.cancel)
 
-    def _show_team(self, agents):
-        self._call_page("showTeam", agents)
+    async def _answer_message(self, message):
+        self._loop = asyncio.get_running_loop()
+        self._answer = asyncio.create_task(self._lead.answer(message))
+        try:
+            await self._answer
+        except asyncio.CancelledError:
+            call_page("showStopped", None)
+            call_page("startMessage", "Trellis")
+            call_page("addToMessage", "Stopped.")
 
-    def _call_page(self, function_name, value):
+
+def call_page(function_name, value):
+    if webview.windows:
         webview.windows[0].evaluate_js(f"{function_name}({json.dumps(value)})")

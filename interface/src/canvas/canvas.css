@@ -28,6 +28,14 @@
   border-color: #181a17;
 }
 
+.agent:not(.lead) {
+  cursor: pointer;
+}
+
+.agent.selected {
+  outline: 2px solid #181a17;
+}
+
 .agent strong {
   display: block;
   overflow: hidden;
@@ -65,4 +73,69 @@
 .hint {
   color: #5b6058;
   text-align: center;
+}
+
+.agent small {
+  display: block;
+  color: #5b6058;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.agent small + p {
+  -webkit-line-clamp: 2;
+}
+
+.agent.waiting {
+  opacity: 0.6;
+}
+
+.agent.working {
+  border-color: #2563a8;
+  animation: glow 1.4s ease-in-out infinite;
+}
+
+.agent.working small {
+  color: #2563a8;
+}
+
+.agent.done small {
+  color: #1f7a3f;
+}
+
+.agent.failed {
+  border-color: #b3261e;
+}
+
+.agent.stopped small {
+  color: #b8500a;
+}
+
+.agent.failed small {
+  color: #b3261e;
+}
+
+.line.moving {
+  stroke: #2563a8;
+  stroke-dasharray: 8 6;
+  animation: flow 0.6s linear infinite;
+}
+
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 0 6px rgb(37 99 168 / 20%);
+  }
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent.working,
+  .line.moving {
+    animation: none;
+  }
 }

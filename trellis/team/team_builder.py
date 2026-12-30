@@ -19,8 +19,64 @@ TEAM_SCHEMA = {
     "required": ["agents"],
 }
 
+BRIEFS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "briefs": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "agent": {"type": "string"},
+                    "brief": {"type": "string"},
+                },
+                "required": ["agent", "brief"],
+            },
+        },
+    },
+    "required": ["briefs"],
+}
 
-def find_problem(agents):
+
+def create_team_tools(lead):
+    @tool(
+        "build_team",
+        "Build the team, or replace it. Always send every agent, in working order. "
+        "'needs' names the earlier agents whose work this agent uses.",
+        TEAM_SCHEMA,
+    )
+    async def build_team(team):
+        if lead.briefs:
+            return problem("The team has already started on this message.")
+        team_problem = find_team_problem(team["agents"])
+        if team_problem:
+            return problem(team_problem)
+        lead.agents = team["agents"]
+        lead.call_page("showTeam", lead.agents)
+        return success("The person can now see this team.")
+
+    @tool(
+        "start_team",
+        "Start the team on its work, with one brief for every agent. "
+        "Works once for each message from the person.",
+        BRIEFS_SCHEMA,
+    )
+    async def start_team(request):
+        if lead.briefs:
+            return problem("The team has already started on this message.")
+        briefs = {item["agent"]: item["brief"] for item in request["briefs"]}
+        names = [agent["name"] for agent in lead.agents]
+        if not names:
+            return problem("There is no team yet. Build one first.")
+        if set(briefs) != set(names):
+            return problem(f"Give one brief to each of these agents: {', '.join(names)}.")
+        lead.briefs = briefs
+        return success("The team starts as soon as you finish this reply.")
+
+    return create_sdk_mcp_server("trellis", tools=[build_team, start_team])
+
+
+def find_team_problem(agents):
     earlier_names = []
     for agent in agents:
         if agent["name"] in earlier_names:
@@ -31,18 +87,9 @@ def find_problem(agents):
         earlier_names.append(agent["name"])
 
 
-def create_team_tools(show_team):
-    @tool(
-        "build_team",
-        "Build the team, or replace it. Always send every agent, in working order. "
-        "'needs' names the earlier agents whose work this agent uses.",
-        TEAM_SCHEMA,
-    )
-    async def build_team(team):
-        problem = find_problem(team["agents"])
-        if problem:
-            return {"content": [{"type": "text", "text": problem}], "is_error": True}
-        show_team(team["agents"])
-        return {"content": [{"type": "text", "text": "The person can now see this team."}]}
+def success(text):
+    return {"content": [{"type": "text", "text": text}]}
 
-    return create_sdk_mcp_server("trellis", tools=[build_team])
+
+def problem(text):
+    return {"content": [{"type": "text", "text": text}], "is_error": True}

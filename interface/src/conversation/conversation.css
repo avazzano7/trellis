@@ -5,14 +5,24 @@ body {
 
 .conversation {
   display: flex;
+  flex: none;
   flex-direction: column;
+  width: 440px;
   height: 100vh;
+  border-left: 1px solid #ddd;
 }
 
+/* column-reverse keeps the newest message in view. */
 .messages {
+  display: flex;
   flex: 1;
+  flex-direction: column-reverse;
   overflow-y: auto;
   padding: 24px;
+}
+
+.messages > div {
+  margin-bottom: auto;
 }
 
 .message p {
@@ -20,13 +30,11 @@ body {
   white-space: pre-wrap;
 }
 
-.conversation {
+.conversation form {
   display: flex;
-  flex-direction: column;
-  width: 440px;
-  height: 100vh;
-  border-left: 1px solid #ddd;
-  flex: none;
+  gap: 8px;
+  padding: 16px 24px;
+  border-top: 1px solid #ddd;
 }
 
 .conversation input {

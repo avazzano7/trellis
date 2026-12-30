@@ -1,8 +1,12 @@
-export function sendMessage(message, onText) {
-  window.addToReply = onText;
+export function sendMessage(message) {
   return window.pywebview.api.send_message(message);
 }
 
-export function onTeamChange(showTeam) {
-  window.showTeam = showTeam;
+export function stopWork() {
+  return window.pywebview.api.stop_work();
+}
+
+// Python calls these functions by name, e.g. showTeam([...]).
+export function listenToPython(functions) {
+  Object.assign(window, functions);
 }
