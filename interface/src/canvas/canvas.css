@@ -1,19 +1,68 @@
 .canvas {
   flex: 1;
+  min-width: 0;
   height: 100vh;
-  overflow-y: auto;
+  overflow: auto;
   box-sizing: border-box;
-  padding: 24px;
+  padding: 40px;
+  background: #eeefec radial-gradient(#c9cbc5 1px, transparent 1px) 0 0 / 22px 22px;
+}
+
+.team {
+  position: relative;
+  margin: 0 auto;
 }
 
 .agent {
-  max-width: 420px;
-  margin-bottom: 12px;
-  padding: 16px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  position: absolute;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: white;
+  border: 1px solid #dcdfd8;
+  border-radius: 13px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 6%);
+}
+
+.agent:hover,
+.agent.lead {
+  border-color: #181a17;
+}
+
+.agent strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .agent p {
-  margin: 6px 0;
+  display: -webkit-box;
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: #5b6058;
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.line {
+  fill: none;
+  stroke: #9a9f95;
+  stroke-width: 2;
+  transition: opacity 0.15s;
+}
+
+.line.lit {
+  stroke: #181a17;
+  stroke-width: 3;
+}
+
+.line.faded {
+  opacity: 0.25;
+}
+
+.hint {
+  color: #5b6058;
+  text-align: center;
 }
