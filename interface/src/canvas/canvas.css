@@ -59,6 +59,29 @@
   outline: 2px solid var(--kind);
 }
 
+.agent footer {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  left: 14px;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.agent footer span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent.lead {
+  cursor: pointer;
+}
+
 .agent header {
   display: flex;
   gap: 10px;
@@ -80,7 +103,7 @@
 
 .agent p {
   display: -webkit-box;
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   overflow: hidden;
   color: var(--dim);
   font-size: 13px;
@@ -124,7 +147,7 @@
 
 .hint {
   position: absolute;
-  top: 120px;
+  top: 140px;
   left: -220px;
   width: 440px;
   margin: 0;

@@ -1,21 +1,28 @@
 import { useEffect, useState } from "react";
 import AgentPanel from "./agent_panel/AgentPanel";
+import LeadPanel from "./agent_panel/LeadPanel";
+import { useAgentProgress } from "./agent_progress";
 import Canvas from "./canvas/Canvas";
+import { LEAD } from "./canvas/team_layout";
 import Toolbar from "./canvas/Toolbar";
 import Conversation from "./conversation/Conversation";
-import { listenToPython, saveTeam } from "./python_bridge";
+import { useConversation } from "./conversation/use_conversation";
+import { getModels, listenToPython, saveTeam, setLeadModel } from "./python_bridge";
 import { addAgent, deleteAgent, tidyUp } from "./team_editing";
 import { createTeam } from "./team_templates";
 import "./theme.css";
 
 export default function App() {
   const [{ team, past }, setTeams] = useState({ team: [], past: [] });
-  const [statuses, setStatuses] = useState({});
-  const [work, setWork] = useState({});
   const [selectedId, setSelectedId] = useState(null);
   const [view, setView] = useState(null); // null keeps the whole team in view
-  const [working, setWorking] = useState(false);
   const [designing, setDesigning] = useState(false);
+  const [models, setModels] = useState([]);
+  const [leadModel, setLeadModelShown] = useState(null);
+  const [defaultModel, setDefaultModel] = useState(null);
+  const progress = useAgentProgress();
+  const conversation = useConversation();
+  const { working } = conversation;
 
   function showTeam(newTeam) {
     setTeams((current) => ({ team: newTeam, past: [...current.past, current.team] }));
@@ -33,9 +40,19 @@ export default function App() {
   }
 
   function handleAdd(kind) {
-    const newTeam = addAgent(team, kind);
+    const newTeam = addAgent(team, kind, defaultModel);
     editTeam(newTeam);
     setSelectedId(newTeam.at(-1).id);
+  }
+
+  function handleTemplate(name) {
+    editTeam(createTeam(name, defaultModel));
+    setView(null);
+  }
+
+  function handleLeadModel(model) {
+    setLeadModelShown(model);
+    setLeadModel(model);
   }
 
   useEffect(() => {
@@ -46,18 +63,17 @@ export default function App() {
         setDesigning(false);
       },
       showDesigning: () => setDesigning(true),
-      showStatus({ id, status }) {
-        setStatuses((current) => ({ ...current, [id]: status }));
-        if (status === "working") setWork((current) => ({ ...current, [id]: "" }));
-      },
-      addToWork({ id, text }) {
-        setWork((current) => ({ ...current, [id]: current[id] + text }));
-      },
-      showStopped() {
-        setStatuses((current) => markUnfinishedAsStopped(current));
-      },
+    });
+    getModels().then((found) => {
+      setModels(found.models);
+      setDefaultModel(found.default);
+      setLeadModelShown((current) => current ?? found.default);
     });
   }, []);
+
+  useEffect(() => {
+    if (!working) setDesigning(false);
+  }, [working]);
 
   useEffect(() => {
     function handleKeyDown(event) {
@@ -78,19 +94,19 @@ export default function App() {
           working={working}
           canUndo={past.length > 0}
           canTidy={team.some((agent) => agent.place)}
-          onUseTemplate={(name) => {
-            editTeam(createTeam(name));
-            setView(null);
-          }}
+          onUseTemplate={handleTemplate}
           onAdd={handleAdd}
           onUndo={undo}
           onTidy={() => editTeam(tidyUp(team))}
         />
         <Canvas
           team={team}
-          statuses={statuses}
+          progress={progress}
+          models={models}
+          leadModel={leadModel}
           working={working}
-          designing={designing && working}
+          talkingAgentId={conversation.talkingAgentId}
+          designing={designing}
           selectedId={selectedId}
           view={view}
           onViewChange={setView}
@@ -98,34 +114,30 @@ export default function App() {
           onEdit={editTeam}
         />
       </main>
+      {selectedId === LEAD && (
+        <LeadPanel
+          team={team}
+          progress={progress}
+          models={models}
+          model={leadModel}
+          working={working}
+          onModel={handleLeadModel}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
       {selectedAgent && (
         <AgentPanel
           team={team}
           agent={selectedAgent}
-          status={statuses[selectedId]}
-          work={work[selectedId]}
+          progress={progress[selectedId]}
+          models={models}
           working={working}
           onEdit={editTeam}
+          onSend={conversation.sendToAgent}
           onClose={() => setSelectedId(null)}
         />
       )}
-      <Conversation
-        working={working}
-        workingAgents={team.filter((agent) => statuses[agent.id] === "working")}
-        setWorking={(isWorking) => {
-          setWorking(isWorking);
-          setDesigning(false);
-        }}
-      />
+      <Conversation conversation={conversation} team={team} progress={progress} />
     </div>
-  );
-}
-
-function markUnfinishedAsStopped(statuses) {
-  return Object.fromEntries(
-    Object.entries(statuses).map(([id, status]) => [
-      id,
-      ["waiting", "working", "asking"].includes(status) ? "stopped" : status,
-    ]),
   );
 }

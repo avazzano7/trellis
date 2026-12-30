@@ -8,11 +8,13 @@ class ClaudeSession:
         self.instructions = instructions
         self.tool_servers = tool_servers
         self.on_tool_start = on_tool_start
+        self.model = None
         self.session_id = None
 
     async def stream_reply(self, message):
         options = ClaudeAgentOptions(
             cli_path=shutil.which("claude"),
+            model=self.model,
             system_prompt=self.instructions,
             tools=[],
             mcp_servers=self.tool_servers,

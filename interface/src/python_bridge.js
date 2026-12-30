@@ -1,5 +1,28 @@
+// Resolves once Python's functions can be called from this page.
+const pythonIsReady = new Promise((resolve) => {
+  if (window.pywebview?.api) resolve();
+  else window.addEventListener("pywebviewready", resolve, { once: true });
+});
+
+export async function getModels() {
+  await pythonIsReady;
+  return window.pywebview.api.get_models();
+}
+
+export function setLeadModel(model) {
+  return window.pywebview.api.set_lead_model(model);
+}
+
 export function sendMessage(message) {
   return window.pywebview.api.send_message(message);
+}
+
+export function talkToAgent(agentId, message) {
+  return window.pywebview.api.talk_to_agent(agentId, message);
+}
+
+export function continueWork() {
+  return window.pywebview.api.continue_work();
 }
 
 export function saveTeam(team) {

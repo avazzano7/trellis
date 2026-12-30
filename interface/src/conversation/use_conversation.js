@@ -1,0 +1,78 @@
+import { useEffect, useState } from "react";
+import {
+  answerQuestion,
+  continueWork,
+  listenToPython,
+  sendMessage,
+  talkToAgent,
+} from "../python_bridge";
+
+export function useConversation() {
+  const [messages, setMessages] = useState([]);
+  const [working, setWorking] = useState(false);
+  const [talkingAgentId, setTalkingAgentId] = useState(null);
+  const [canContinue, setCanContinue] = useState(false);
+
+  function startMessage(message) {
+    setMessages((current) => [...current, { text: "", ...message }]);
+  }
+
+  function addToMessage(text) {
+    setMessages((current) => {
+      const last = current[current.length - 1];
+      return [...current.slice(0, -1), { ...last, text: last.text + text }];
+    });
+  }
+
+  useEffect(() => {
+    listenToPython({
+      startMessage,
+      addToMessage,
+      showCanContinue: setCanContinue,
+      showQuestion: ({ id, name, kind, question }) =>
+        startMessage({ speaker: name, kind, agentId: id, text: question, isQuestion: true }),
+    });
+  }, []);
+
+  async function work(startWork) {
+    setWorking(true);
+    try {
+      await startWork();
+    } catch (error) {
+      startMessage({ speaker: "Trellis", text: "Something went wrong: " + error });
+    }
+    setMessages(closeOpenQuestions);
+    setWorking(false);
+  }
+
+  return {
+    messages,
+    working,
+    canContinue,
+    talkingAgentId,
+    send(text) {
+      startMessage({ speaker: "You", text });
+      return work(() => sendMessage(text));
+    },
+    async sendToAgent(agent, text) {
+      startMessage({ speaker: "You", to: agent.name, text });
+      setTalkingAgentId(agent.id);
+      await work(() => talkToAgent(agent.id, text));
+      setTalkingAgentId(null);
+    },
+    continueWork: () => work(continueWork),
+    answer(question, text) {
+      setMessages((current) =>
+        current.map((message) => (message === question ? { ...message, answer: text } : message)),
+      );
+      answerQuestion(question.agentId, text);
+    },
+  };
+}
+
+// Nobody is waiting for an answer once the work has ended or been stopped.
+function closeOpenQuestions(messages) {
+  return messages.map((message) =>
+    message.isQuestion && message.answer === undefined ? { ...message, isClosed: true } : message,
+  );
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AgentIcon from "../shared/AgentIcon";
 import ThinkingDots from "../shared/ThinkingDots";
+import Timer from "../shared/Timer";
 import { canConnect, changeAgent, connect, disconnect } from "../team_editing";
 import { fitTeam, moveView, zoomView } from "./canvas_view";
 import { CARD_HEIGHT, CARD_WIDTH, drawCurve, LEAD, layOutTeam } from "./team_layout";
@@ -25,8 +26,11 @@ const LEAD_CARD = {
 
 export default function Canvas({
   team,
-  statuses,
+  progress,
+  models,
+  leadModel,
   working,
+  talkingAgentId,
   designing,
   selectedId,
   view,
@@ -49,11 +53,14 @@ export default function Canvas({
       ? team.map((agent) => (agent.id === drag.id ? { ...agent, place: drag.place } : agent))
       : team,
   );
+  const modelName = (value) => models.find((model) => model.value === value)?.name;
   const lineToDelete = !working && links.find((link) => lineName(link) === hoveredLine);
   const kindOf = { [LEAD]: "lead", ...Object.fromEntries(team.map((a) => [a.name, a.kind])) };
-  const teamIsBusy = team.some(({ id }) => ["working", "asking"].includes(statuses[id]));
-  const leadIsThinking = working && !teamIsBusy;
-  const statusOf = Object.fromEntries(team.map((agent) => [agent.name, statuses[agent.id]]));
+  const teamIsBusy = team.some(({ id }) => ["working", "asking"].includes(progress[id]?.status));
+  const leadIsThinking = working && !teamIsBusy && !talkingAgentId;
+  const statusOf = Object.fromEntries(
+    team.map((agent) => [agent.name, progress[agent.id]?.status]),
+  );
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect));
@@ -154,7 +161,8 @@ export default function Canvas({
   }
 
   function cardClass(agent) {
-    const classes = ["agent", statuses[agent.id]];
+    const classes = ["agent", progress[agent.id]?.status];
+    if (agent.id === talkingAgentId) classes.push("working");
     if (agent.id === selectedId) classes.push("selected");
     if (agent.id === drag?.id && drag.place) classes.push("dragging");
     if (newLine && agent.name !== newLine.from) {
@@ -230,15 +238,21 @@ export default function Canvas({
         </svg>
 
         <article
-          className={leadIsThinking ? "agent lead thinking" : "agent lead"}
+          className={`agent lead ${leadIsThinking ? "thinking" : ""} ${selectedId === LEAD ? "selected" : ""}`}
           data-kind="lead"
           style={cardPlace(LEAD)}
+          tabIndex={0}
+          onClick={() => onSelect(LEAD)}
+          onKeyDown={(event) => event.key === "Enter" && onSelect(LEAD)}
           onMouseEnter={() => setHovered(LEAD)}
           onMouseLeave={() => setHovered(null)}
         >
           <CardContent
             agent={LEAD_CARD}
-            status={designing ? "Designing the team" : leadIsThinking ? "Thinking" : undefined}
+            progress={{
+              status: designing ? "Designing the team" : leadIsThinking ? "Thinking" : undefined,
+            }}
+            model={modelName(leadModel)}
           />
         </article>
 
@@ -259,7 +273,11 @@ export default function Canvas({
             onMouseEnter={() => setHovered(agent.name)}
             onMouseLeave={() => setHovered(null)}
           >
-            <CardContent agent={agent} status={statuses[agent.id]} />
+            <CardContent
+              agent={agent}
+              progress={progress[agent.id]}
+              model={modelName(agent.model)}
+            />
             {!working && (
               <span
                 className="line-handle"
@@ -327,7 +345,10 @@ function lineName(link) {
   return `${link.from} to ${link.to}`;
 }
 
-function CardContent({ agent, status }) {
+function CardContent({ agent, progress, model }) {
+  const status = progress?.status;
+  const newestWork = status === "working" && plainText(progress.work).slice(-110);
+
   return (
     <>
       <header>
@@ -342,7 +363,18 @@ function CardContent({ agent, status }) {
           )}
         </div>
       </header>
-      <p>{agent.job}</p>
+      <p>{newestWork || agent.job}</p>
+      <footer>
+        <span>{model}</span>
+        <Timer progress={progress} />
+      </footer>
     </>
   );
+}
+
+function plainText(work) {
+  return work
+    .replace(/<\/?item[^>]*>?/g, " ")
+    .replace(/[*#`|]+/g, "")
+    .replace(/\s+/g, " ");
 }

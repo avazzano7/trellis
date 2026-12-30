@@ -109,7 +109,7 @@
   margin-top: 12px;
 }
 
-.conversation .answer textarea {
+.answer textarea {
   flex: 1 1 100%;
   background: var(--background);
 }
@@ -120,6 +120,15 @@
 }
 
 .message .thinking {
+  color: var(--dim);
+}
+
+.from-you small {
+  display: block;
+  color: var(--dim);
+}
+
+.activities {
   color: var(--dim);
 }
 
@@ -136,34 +145,7 @@
   height: 26px;
 }
 
-.conversation > form {
-  display: flex;
-  gap: 8px;
-  align-items: flex-end;
+.conversation > .message-box {
   padding: 14px 20px;
   border-top: 1px solid var(--border);
-}
-
-.conversation textarea {
-  flex: 1;
-  min-width: 0;
-  max-height: 180px;
-  padding: 9px 12px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  color: inherit;
-  field-sizing: content;
-  font: inherit;
-  resize: none;
-}
-
-.conversation > form button {
-  min-height: 42px;
-}
-
-.conversation .send {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--panel);
 }

@@ -1,82 +1,26 @@
 import { useEffect, useState } from "react";
-import { answerQuestion, listenToPython, sendMessage, stopWork } from "../python_bridge";
+import { stopWork } from "../python_bridge";
 import AgentIcon from "../shared/AgentIcon";
 import FormattedText from "../shared/FormattedText";
+import MessageBox from "../shared/MessageBox";
 import ThinkingDots from "../shared/ThinkingDots";
 import Question from "./Question";
 import "./conversation.css";
 
-export default function Conversation({ working, workingAgents, setWorking }) {
-  const [messages, setMessages] = useState([]);
-  const [draft, setDraft] = useState("");
+export default function Conversation({ conversation, team, progress }) {
+  const { messages, working, canContinue } = conversation;
   const [collapsed, setCollapsed] = useState(false);
   const [width, setWidth] = useState("33%");
   const [seenCount, setSeenCount] = useState(0);
 
-  function startMessage(speaker, text = "") {
-    setMessages((current) => [...current, { speaker, text }]);
-  }
-
-  function addToMessage(text) {
-    setMessages((current) => {
-      const last = current[current.length - 1];
-      return [...current.slice(0, -1), { ...last, text: last.text + text }];
-    });
-  }
+  const statusOf = (agent) => progress[agent.id]?.status;
+  const workingAgents = team.filter((agent) => statusOf(agent) === "working");
+  const finishedCount = team.filter((agent) => statusOf(agent) === "done").length;
+  const questionCount = messages.filter((message) => message.isQuestion).length;
 
   useEffect(() => {
-    listenToPython({
-      startMessage,
-      addToMessage,
-      showQuestion({ id, name, kind, question }) {
-        setMessages((current) => [
-          ...current,
-          { speaker: name, kind, agentId: id, text: question, isQuestion: true },
-        ]);
-        setCollapsed(false);
-      },
-    });
-  }, []);
-
-  // Nobody is waiting for an answer once the work has ended or been stopped.
-  function closeOpenQuestions() {
-    setMessages((current) =>
-      current.map((message) =>
-        message.isQuestion && message.answer === undefined
-          ? { ...message, isClosed: true }
-          : message,
-      ),
-    );
-  }
-
-  function answer(question, text) {
-    setMessages((current) =>
-      current.map((message) => (message === question ? { ...message, answer: text } : message)),
-    );
-    answerQuestion(question.agentId, text);
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    if (!draft.trim() || working) return;
-
-    startMessage("You", draft);
-    setDraft("");
-    setWorking(true);
-    try {
-      await sendMessage(draft);
-    } catch (error) {
-      startMessage("Trellis", "Something went wrong: " + error);
-    }
-    closeOpenQuestions();
-    setWorking(false);
-  }
-
-  function handleKeyDown(event) {
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    event.currentTarget.form.requestSubmit();
-  }
+    if (questionCount > 0) setCollapsed(false);
+  }, [questionCount]);
 
   function handleResize(event) {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
@@ -120,30 +64,33 @@ export default function Conversation({ working, workingAgents, setWorking }) {
         <div>
           {visibleMessages.map((message, index) =>
             message.isQuestion ? (
-              <Question key={index} message={message} onAnswer={(text) => answer(message, text)} />
+              <Question
+                key={index}
+                message={message}
+                onAnswer={(text) => conversation.answer(message, text)}
+              />
             ) : (
               <Message key={index} message={message} />
             ),
           )}
-          {working &&
-            workingAgents.map((agent) => (
-              <div key={agent.id} className="activity" data-kind={agent.kind}>
-                <AgentIcon kind={agent.kind} />
-                {agent.name} is working
-                <ThinkingDots />
-              </div>
-            ))}
+          {working && workingAgents.length > 0 && (
+            <div className="activities">
+              {workingAgents.map((agent) => (
+                <div key={agent.id} className="activity" data-kind={agent.kind}>
+                  <AgentIcon kind={agent.kind} />
+                  {agent.name} is working
+                  <ThinkingDots />
+                </div>
+              ))}
+              {finishedCount} of {team.length} agents done
+            </div>
+          )}
+          {!working && canContinue && (
+            <button onClick={conversation.continueWork}>Continue the team's work</button>
+          )}
         </div>
       </div>
-      <form onSubmit={handleSubmit}>
-        <textarea
-          rows={1}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Message the Lead"
-          aria-label="Message the Lead"
-        />
+      <MessageBox label="Message the Lead" disabled={working} onSend={conversation.send}>
         {working ? (
           <button key="stop" type="button" onClick={stopWork}>
             Stop
@@ -153,26 +100,31 @@ export default function Conversation({ working, workingAgents, setWorking }) {
             Send
           </button>
         )}
-      </form>
+      </MessageBox>
     </section>
   );
 }
 
 function Message({ message }) {
   if (message.speaker === "You") {
-    return <div className="message from-you">{message.text}</div>;
+    return (
+      <div className="message from-you">
+        {message.to && <small>To {message.to}</small>}
+        {message.text}
+      </div>
+    );
   }
 
   return (
     <div className="message">
       <div className="speaker">
-        {message.speaker === "Lead" && <AgentIcon kind="lead" />}
+        {message.kind && <AgentIcon kind={message.kind} />}
         {message.speaker}
       </div>
       {message.text ? (
         <FormattedText text={message.text} />
       ) : (
-        <span className="thinking" data-kind="lead">
+        <span className="thinking" data-kind={message.kind}>
           Thinking
           <ThinkingDots />
         </span>

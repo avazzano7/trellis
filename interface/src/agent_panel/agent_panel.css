@@ -51,6 +51,7 @@
 
 .agent-panel fieldset {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
   margin: 12px 0 0;
@@ -64,6 +65,7 @@
 
 .agent-panel label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   color: var(--dim);
   font-size: 13px;
@@ -103,4 +105,38 @@
 .nothing-yet {
   margin: 0;
   color: var(--dim);
+}
+
+.agent-panel details {
+  margin-bottom: 12px;
+}
+
+.agent-panel .received {
+  max-height: 320px;
+  margin: 8px 0 12px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--dim);
+  white-space: pre-wrap;
+}
+
+.agent-panel .brief {
+  margin-bottom: 18px;
+}
+
+.agent-panel .brief strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.agent-panel .brief p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.agent-panel .message-box {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
 }

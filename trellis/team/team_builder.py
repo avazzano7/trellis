@@ -14,10 +14,11 @@ TEAM_SCHEMA = {
                 "properties": {
                     "name": {"type": "string"},
                     "kind": {"type": "string", "enum": AGENT_KINDS},
+                    "model": {"type": "string"},
                     "job": {"type": "string"},
                     "needs": {"type": "array", "items": {"type": "string"}},
                 },
-                "required": ["name", "kind", "job", "needs"],
+                "required": ["name", "kind", "model", "job", "needs"],
             },
         },
     },
@@ -52,9 +53,9 @@ def create_team_tools(lead):
         TEAM_SCHEMA,
     )
     async def build_team(team):
-        if lead.briefs:
+        if lead.new_briefs:
             return problem("The team has already started on this message.")
-        team_problem = find_team_problem(team["agents"])
+        team_problem = find_team_problem(team["agents"], [model["value"] for model in lead.models])
         if team_problem:
             return problem(team_problem)
         lead.known_team = team["agents"]
@@ -69,7 +70,7 @@ def create_team_tools(lead):
         BRIEFS_SCHEMA,
     )
     async def start_team(request):
-        if lead.briefs:
+        if lead.new_briefs:
             return problem("The team has already started on this message.")
         briefs = {item["agent"]: item["brief"] for item in request["briefs"]}
         names = [agent["name"] for agent in lead.agents]
@@ -77,15 +78,17 @@ def create_team_tools(lead):
             return problem("There is no team yet. Build one first.")
         if set(briefs) != set(names):
             return problem(f"Give one brief to each of these agents: {', '.join(names)}.")
-        lead.briefs = briefs
+        lead.new_briefs = briefs
         return success("The team starts as soon as you finish this reply.")
 
     return create_sdk_mcp_server("trellis", tools=[build_team, start_team])
 
 
-def find_team_problem(agents):
+def find_team_problem(agents, models):
     earlier_names = []
     for agent in agents:
+        if agent["model"] not in models:
+            return f"{agent['model']} isn't a model here. Choose from: {', '.join(models)}."
         if agent["name"] in earlier_names:
             return f"Two agents are called {agent['name']}."
         for name in agent["needs"]:

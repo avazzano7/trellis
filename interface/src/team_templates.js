@@ -98,9 +98,10 @@ const TEMPLATES = {
 
 export const TEMPLATE_NAMES = Object.keys(TEMPLATES);
 
-export function createTeam(templateName) {
+export function createTeam(templateName, model) {
   return TEMPLATES[templateName].map((agent, index) => ({
     ...agent,
+    model,
     id: `agent-${Date.now()}-${index}`,
   }));
 }

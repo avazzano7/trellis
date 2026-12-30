@@ -1,6 +1,6 @@
 export const LEAD = "the-lead";
 export const CARD_WIDTH = 212;
-export const CARD_HEIGHT = 104;
+export const CARD_HEIGHT = 124;
 
 const ROW_GAP = 72;
 const COLUMN_GAP = 28;

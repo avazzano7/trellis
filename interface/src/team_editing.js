@@ -22,11 +22,11 @@ const NEW_AGENTS = {
 
 export const AGENT_KINDS = Object.keys(NEW_AGENTS);
 
-export function addAgent(team, kind) {
+export function addAgent(team, kind, model) {
   const { name, job } = NEW_AGENTS[kind];
   let freeName = name;
   for (let number = 2; hasName(team, freeName); number++) freeName = `${name} ${number}`;
-  return [...team, { id: `agent-${Date.now()}`, name: freeName, kind, job, needs: [] }];
+  return [...team, { id: `agent-${Date.now()}`, name: freeName, kind, model, job, needs: [] }];
 }
 
 export function hasName(team, name) {

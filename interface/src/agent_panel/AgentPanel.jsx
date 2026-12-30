@@ -1,5 +1,8 @@
 import AgentIcon from "../shared/AgentIcon";
 import FormattedText from "../shared/FormattedText";
+import MessageBox from "../shared/MessageBox";
+import ModelChoice from "../shared/ModelChoice";
+import Timer from "../shared/Timer";
 import {
   AGENT_KINDS,
   canConnect,
@@ -11,7 +14,17 @@ import {
 } from "../team_editing";
 import "./agent_panel.css";
 
-export default function AgentPanel({ team, agent, status, work, working, onEdit, onClose }) {
+export default function AgentPanel({
+  team,
+  agent,
+  progress,
+  models,
+  working,
+  onEdit,
+  onSend,
+  onClose,
+}) {
+  const { status, work, brief, received } = progress ?? {};
   const others = team.filter((other) => other.id !== agent.id);
 
   function saveText(event, field) {
@@ -61,6 +74,11 @@ export default function AgentPanel({ team, agent, status, work, working, onEdit,
                   ))}
                 </select>
               </label>
+              <ModelChoice
+                models={models}
+                value={agent.model}
+                onChange={(model) => onEdit(changeAgent(team, agent.id, { model }))}
+              />
               <label>
                 Job
                 <textarea
@@ -89,10 +107,28 @@ export default function AgentPanel({ team, agent, status, work, working, onEdit,
               </button>
             </fieldset>
           </details>
-          <h3>Work{status && ` · ${status}`}</h3>
+          {brief && (
+            <details>
+              <summary>Brief from the Lead</summary>
+              <p className="received">{brief}</p>
+              <details>
+                <summary>Everything this agent received</summary>
+                <p className="received">{received}</p>
+              </details>
+            </details>
+          )}
+          <h3>
+            Work{status && ` · ${status} `} <Timer progress={progress} />
+          </h3>
           {work ? <FormattedText text={work} /> : <p className="nothing-yet">Nothing yet.</p>}
         </div>
       </div>
+      <MessageBox
+        key={agent.id}
+        label={`Message ${agent.name}`}
+        disabled={working}
+        onSend={(text) => onSend(agent, text)}
+      />
     </aside>
   );
 }
