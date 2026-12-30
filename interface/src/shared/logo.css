@@ -1,0 +1,55 @@
+.logo {
+  flex: none;
+}
+
+/* The logo grows outward from its center, then its rings light up. */
+.logo.growing .logo-diamond {
+  animation: logo-appear 0.5s ease-out backwards;
+  transform-origin: 167px 159.5px;
+}
+
+.logo.growing path[pathLength] {
+  stroke-dasharray: 1;
+  animation: logo-draw 0.9s ease-in-out 0.35s backwards;
+}
+
+.logo.growing .logo-corners path {
+  animation-delay: 0.65s;
+}
+
+.logo.growing circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logo-appear 0.4s ease-out backwards;
+  animation-delay: calc(1.05s + var(--order) * 0.05s);
+}
+
+.logo.waiting circle {
+  animation: logo-pulse 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--order) * 0.12s);
+}
+
+@keyframes logo-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes logo-draw {
+  from {
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes logo-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo * {
+    animation: none !important;
+  }
+}

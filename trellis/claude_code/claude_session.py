@@ -1,6 +1,6 @@
-import shutil
-
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, StreamEvent, query
+
+from trellis.claude_code.claude_setup import find_claude
 
 
 class ClaudeSession:
@@ -13,7 +13,7 @@ class ClaudeSession:
 
     async def stream_reply(self, message):
         options = ClaudeAgentOptions(
-            cli_path=shutil.which("claude"),
+            cli_path=find_claude(),
             model=self.model,
             system_prompt=self.instructions,
             tools=[],

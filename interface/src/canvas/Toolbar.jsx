@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AgentIcon from "../shared/AgentIcon";
+import Logo from "../shared/Logo";
 import { AGENT_KINDS } from "../team_editing";
 import { TEMPLATE_NAMES } from "../team_templates";
 import "./toolbar.css";
@@ -15,7 +16,10 @@ export default function Toolbar({
 }) {
   return (
     <header className="toolbar">
-      <h1>Trellis</h1>
+      <h1>
+        <Logo size={34} />
+        Trellis
+      </h1>
       <Menu label="Templates" disabled={working}>
         {TEMPLATE_NAMES.map((name) => (
           <button key={name} onClick={() => onUseTemplate(name)}>

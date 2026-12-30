@@ -11,6 +11,8 @@ import { getModels, listenToPython, saveTeam, setLeadModel } from "./python_brid
 import { addAgent, deleteAgent, tidyUp } from "./team_editing";
 import { createTeam } from "./team_templates";
 import "./theme.css";
+import { useSignIn } from "./welcome/use_sign_in";
+import WelcomeScreen from "./welcome/WelcomeScreen";
 
 export default function App() {
   const [{ team, past }, setTeams] = useState({ team: [], past: [] });
@@ -21,7 +23,9 @@ export default function App() {
   const [leadModel, setLeadModelShown] = useState(null);
   const [defaultModel, setDefaultModel] = useState(null);
   const progress = useAgentProgress();
-  const conversation = useConversation();
+  const { status: signInStatus, startSignIn } = useSignIn();
+  const [hasEntered, setHasEntered] = useState(false);
+  const conversation = useConversation(startSignIn);
   const { working } = conversation;
 
   function showTeam(newTeam) {
@@ -64,12 +68,18 @@ export default function App() {
       },
       showDesigning: () => setDesigning(true),
     });
+  }, []);
+
+  // The models on offer can depend on who is signed in.
+  useEffect(() => {
+    if (signInStatus !== "ready") return;
+    setHasEntered(true);
     getModels().then((found) => {
       setModels(found.models);
       setDefaultModel(found.default);
       setLeadModelShown((current) => current ?? found.default);
     });
-  }, []);
+  }, [signInStatus]);
 
   useEffect(() => {
     if (!working) setDesigning(false);
@@ -89,6 +99,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <WelcomeScreen status={hasEntered ? "ready" : signInStatus} onSignIn={startSignIn} />
       <main>
         <Toolbar
           working={working}

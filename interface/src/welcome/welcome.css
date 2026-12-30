@@ -1,0 +1,52 @@
+.welcome {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: var(--background) radial-gradient(var(--dot) 1px, transparent 1px) 0 0 / 22px 22px;
+  text-align: center;
+  transition: opacity 0.5s ease 0.2s;
+}
+
+.welcome.ready {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.welcome-words {
+  min-height: 160px;
+}
+
+.welcome h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.welcome p {
+  margin: 10px 0 24px;
+  color: var(--dim);
+  font-size: 17px;
+}
+
+.welcome button {
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+
+.welcome a {
+  color: var(--ink);
+}
+
+.welcome footer {
+  position: absolute;
+  bottom: 28px;
+  color: var(--dim);
+  font-size: 14px;
+}

@@ -4,6 +4,15 @@ const pythonIsReady = new Promise((resolve) => {
   else window.addEventListener("pywebviewready", resolve, { once: true });
 });
 
+export async function getSignInStatus() {
+  await pythonIsReady;
+  return window.pywebview.api.get_sign_in_status();
+}
+
+export function signIn() {
+  return window.pywebview.api.sign_in();
+}
+
 export async function getModels() {
   await pythonIsReady;
   return window.pywebview.api.get_models();

@@ -1,7 +1,8 @@
 import re
-import shutil
 
 from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient
+
+from trellis.claude_code.claude_setup import find_claude
 
 HIDDEN_MODELS = ("fable",)
 FALLBACK_MODEL = "opus"
@@ -9,7 +10,7 @@ FALLBACK_MODEL = "opus"
 
 async def list_models():
     """The models this person's Claude Code offers, and which one Trellis starts with."""
-    options = ClaudeAgentOptions(cli_path=shutil.which("claude"), tools=[], setting_sources=[])
+    options = ClaudeAgentOptions(cli_path=find_claude(), tools=[], setting_sources=[])
     async with ClaudeSDKClient(options=options) as client:
         offered = (await client.get_server_info())["models"]
 

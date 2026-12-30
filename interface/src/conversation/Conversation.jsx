@@ -70,7 +70,7 @@ export default function Conversation({ conversation, team, progress }) {
                 onAnswer={(text) => conversation.answer(message, text)}
               />
             ) : (
-              <Message key={index} message={message} />
+              <Message key={index} message={message} onSignIn={conversation.signInAgain} />
             ),
           )}
           {working && workingAgents.length > 0 && (
@@ -105,7 +105,7 @@ export default function Conversation({ conversation, team, progress }) {
   );
 }
 
-function Message({ message }) {
+function Message({ message, onSignIn }) {
   if (message.speaker === "You") {
     return (
       <div className="message from-you">
@@ -128,6 +128,11 @@ function Message({ message }) {
           Thinking
           <ThinkingDots />
         </span>
+      )}
+      {message.needsSignIn && (
+        <button className="sign-in-again" onClick={onSignIn}>
+          Sign in again
+        </button>
       )}
     </div>
   );

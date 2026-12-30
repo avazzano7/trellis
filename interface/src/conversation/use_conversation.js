@@ -7,7 +7,7 @@ import {
   talkToAgent,
 } from "../python_bridge";
 
-export function useConversation() {
+export function useConversation(startSignIn) {
   const [messages, setMessages] = useState([]);
   const [working, setWorking] = useState(false);
   const [talkingAgentId, setTalkingAgentId] = useState(null);
@@ -29,6 +29,12 @@ export function useConversation() {
       startMessage,
       addToMessage,
       showCanContinue: setCanContinue,
+      showSignedOut: () =>
+        startMessage({
+          speaker: "Trellis",
+          text: "You've been signed out. Your conversation is still here.",
+          needsSignIn: true,
+        }),
       showQuestion: ({ id, name, kind, question }) =>
         startMessage({ speaker: name, kind, agentId: id, text: question, isQuestion: true }),
     });
@@ -61,6 +67,15 @@ export function useConversation() {
       setTalkingAgentId(null);
     },
     continueWork: () => work(continueWork),
+    async signInAgain() {
+      const isSignedIn = await startSignIn();
+      if (!isSignedIn) return;
+      setMessages((current) => current.map((message) => ({ ...message, needsSignIn: false })));
+      startMessage({
+        speaker: "Trellis",
+        text: "You're signed in again. Send your message again to carry on.",
+      });
+    },
     answer(question, text) {
       setMessages((current) =>
         current.map((message) => (message === question ? { ...message, answer: text } : message)),
