@@ -10,18 +10,18 @@ async def run_team(lead):
     tasks = {}
 
     def show_status(agent, status):
-        lead.call_page("showStatus", {"name": agent["name"], "status": status})
+        lead.call_page("showStatus", {"id": agent["id"], "status": status})
 
     async def do_work(agent):
         needed_work = {name: await tasks[name] for name in agent["needs"]}
         show_status(agent, "working")
         try:
-            session = find_agent_session(lead, agent["name"])
+            session = find_agent_session(lead, agent["id"])
             message = write_agent_message(lead, agent, needed_work)
             work = ""
             async for text in session.stream_reply(message):
                 work += text
-                lead.call_page("addToWork", {"name": agent["name"], "text": text})
+                lead.call_page("addToWork", {"id": agent["id"], "text": text})
         except Exception:
             show_status(agent, "failed")
             raise
@@ -36,10 +36,10 @@ async def run_team(lead):
     return "\n\n".join(describe_result(name, result) for name, result in zip(tasks, results))
 
 
-def find_agent_session(lead, name):
-    if name not in lead.agent_sessions:
-        lead.agent_sessions[name] = ClaudeSession(AGENT_PROMPT.read_text(encoding="utf-8"), {})
-    return lead.agent_sessions[name]
+def find_agent_session(lead, agent_id):
+    if agent_id not in lead.agent_sessions:
+        lead.agent_sessions[agent_id] = ClaudeSession(AGENT_PROMPT.read_text(encoding="utf-8"), {})
+    return lead.agent_sessions[agent_id]
 
 
 def write_agent_message(lead, agent, needed_work):

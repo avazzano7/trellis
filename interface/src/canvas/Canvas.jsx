@@ -1,64 +1,288 @@
-import { useEffect, useState } from "react";
-import { CARD_HEIGHT, CARD_WIDTH, LEAD, layOutTeam } from "./team_layout";
+import { useEffect, useRef, useState } from "react";
+import AgentIcon from "../shared/AgentIcon";
+import { canConnect, changeAgent, connect, disconnect } from "../team_editing";
+import { fitTeam, moveView, zoomView } from "./canvas_view";
+import { CARD_HEIGHT, CARD_WIDTH, drawCurve, LEAD, layOutTeam } from "./team_layout";
 import "./canvas.css";
 
-export default function Canvas({ team, statuses, selectedName, onSelect }) {
+const LEAD_CARD = {
+  id: LEAD,
+  name: "Lead",
+  kind: "lead",
+  job: "Talks with you and runs the team.",
+};
+
+export default function Canvas({
+  team,
+  statuses,
+  working,
+  selectedId,
+  view,
+  onViewChange,
+  onSelect,
+  onEdit,
+}) {
   const [hovered, setHovered] = useState(null);
-  const { places, links, width, height } = layOutTeam(team);
+  const [hoveredLine, setHoveredLine] = useState(null);
+  const [drag, setDrag] = useState(null);
+  const [newLine, setNewLine] = useState(null);
+  const [pan, setPan] = useState(null);
+  const [size, setSize] = useState({ width: 800, height: 700 });
+  const canvas = useRef(null);
+
+  const currentView = view ?? fitTeam(layOutTeam(team), size);
+  const { places, links } = layOutTeam(
+    drag?.place
+      ? team.map((agent) => (agent.id === drag.id ? { ...agent, place: drag.place } : agent))
+      : team,
+  );
+  const lineToDelete = !working && links.find((link) => lineName(link) === hoveredLine);
+  const statusOf = Object.fromEntries(team.map((agent) => [agent.name, statuses[agent.id]]));
 
   useEffect(() => {
-    document
-      .querySelector(".agent.selected")
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selectedName]);
+    const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect));
+    observer.observe(canvas.current);
+    return () => observer.disconnect();
+  }, []);
 
-  const cards = [
-    { id: LEAD, name: "Lead", job: "Talks with you and runs the team." },
-    ...team.map((agent) => ({ id: agent.name, ...agent })),
-  ];
+  // Scrolling moves the canvas, and Ctrl + scrolling zooms it.
+  useEffect(() => {
+    const element = canvas.current;
+    function handleWheel(event) {
+      event.preventDefault();
+      onViewChange((view) => {
+        const start = view ?? currentView;
+        return event.ctrlKey
+          ? zoomView(start, event.deltaY, mouseOnCanvas(event))
+          : moveView(start, -event.deltaX, -event.deltaY);
+      });
+    }
+    element.addEventListener("wheel", handleWheel, { passive: false });
+    return () => element.removeEventListener("wheel", handleWheel);
+  });
 
-  function cardClass(card) {
-    if (card.id === LEAD) return "agent lead";
-    const selected = card.id === selectedName ? "selected" : "";
-    return `agent ${statuses[card.id] ?? ""} ${selected}`;
+  // Brings a selected agent back into view, for example when its panel covers it.
+  useEffect(() => {
+    const card = document.querySelector(".agent.selected")?.getBoundingClientRect();
+    if (!view || !card) return;
+    const edge = canvas.current.getBoundingClientRect();
+    const x = Math.max(0, edge.left + 20 - card.left) - Math.max(0, card.right + 20 - edge.right);
+    const y = Math.max(0, edge.top + 20 - card.top) - Math.max(0, card.bottom + 20 - edge.bottom);
+    if (x || y) onViewChange(moveView(view, x, y));
+  }, [selectedId, size.width]);
+
+  function mouseOnCanvas(event) {
+    const { left, top } = canvas.current.getBoundingClientRect();
+    return { x: event.clientX - left, y: event.clientY - top };
+  }
+
+  function startPan(event) {
+    if (event.button !== 0 || event.target.closest(".agent, .line-hover-area, button")) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setPan({ x: event.clientX, y: event.clientY, view: currentView });
+  }
+
+  function movePan(event) {
+    if (!pan) return;
+    onViewChange(moveView(pan.view, event.clientX - pan.x, event.clientY - pan.y));
+  }
+
+  function startDrag(event, agent) {
+    if (event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const { left, top } = places[agent.name];
+    setDrag({ id: agent.id, startX: event.clientX, startY: event.clientY, left, top });
+  }
+
+  function moveDrag(event) {
+    if (!drag) return;
+    const x = event.clientX - drag.startX;
+    const y = event.clientY - drag.startY;
+    if (!drag.place && Math.hypot(x, y) < 5) return;
+    const { zoom } = currentView;
+    setDrag({ ...drag, place: { left: drag.left + x / zoom, top: drag.top + y / zoom } });
+    onViewChange(currentView);
+  }
+
+  function endDrag() {
+    if (!drag) return;
+    if (drag.place) onEdit(changeAgent(team, drag.id, { place: drag.place }));
+    else onSelect(drag.id);
+    setDrag(null);
+  }
+
+  function startLine(event, agent) {
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const { center, top } = places[agent.name];
+    const start = { x: center, y: top + CARD_HEIGHT };
+    setNewLine({ from: agent.name, start, end: start });
+  }
+
+  function moveLine(event) {
+    if (!newLine) return;
+    const mouse = mouseOnCanvas(event);
+    const end = {
+      x: (mouse.x - currentView.x) / currentView.zoom,
+      y: (mouse.y - currentView.y) / currentView.zoom,
+    };
+    setNewLine({ ...newLine, end });
+  }
+
+  function endLine(event) {
+    if (!newLine) return;
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".agent");
+    const to = target?.dataset.name;
+    if (canConnect(team, newLine.from, to)) onEdit(connect(team, newLine.from, to));
+    setNewLine(null);
+  }
+
+  function cardClass(agent) {
+    const classes = ["agent", statuses[agent.id]];
+    if (agent.id === selectedId) classes.push("selected");
+    if (agent.id === drag?.id && drag.place) classes.push("dragging");
+    if (newLine && agent.name !== newLine.from) {
+      classes.push(canConnect(team, newLine.from, agent.name) ? "can-connect" : "cannot-connect");
+    }
+    return classes.filter(Boolean).join(" ");
   }
 
   function lineClass(link) {
-    const line = statuses[link.to] === "working" ? "line moving" : "line";
+    if (!working && lineName(link) === hoveredLine) return "line deleting";
+    const line = statusOf[link.to] === "working" ? "line moving" : "line";
     if (hovered === null) return line;
     return link.from === hovered || link.to === hovered ? `${line} lit` : `${line} faded`;
   }
 
+  function cardPlace(name) {
+    const { left, top } = places[name];
+    return { left, top, width: CARD_WIDTH, height: CARD_HEIGHT };
+  }
+
   return (
-    <section className="canvas">
-      <div className="team" style={{ width, height }}>
-        <svg width={width} height={height}>
+    <section
+      ref={canvas}
+      className={pan ? "canvas panning" : "canvas"}
+      style={{
+        backgroundPosition: `${currentView.x}px ${currentView.y}px`,
+        backgroundSize: `${22 * currentView.zoom}px ${22 * currentView.zoom}px`,
+      }}
+      onPointerDown={startPan}
+      onPointerMove={movePan}
+      onPointerUp={() => setPan(null)}
+      onPointerCancel={() => setPan(null)}
+    >
+      <div
+        className="team"
+        style={{
+          transform: `translate(${currentView.x}px, ${currentView.y}px) scale(${currentView.zoom})`,
+        }}
+      >
+        <svg>
           {links.map((link) => (
-            <path key={`${link.from} to ${link.to}`} className={lineClass(link)} d={link.path} />
+            <path key={lineName(link)} className={lineClass(link)} d={link.path} />
           ))}
+          {!working &&
+            links
+              .filter((link) => link.from !== LEAD)
+              .map((link) => (
+                <path
+                  key={lineName(link)}
+                  className="line-hover-area"
+                  d={link.path}
+                  onMouseEnter={() => setHoveredLine(lineName(link))}
+                  onMouseLeave={() => setHoveredLine(null)}
+                  onClick={() => {
+                    setHoveredLine(null);
+                    onEdit(disconnect(team, link.from, link.to));
+                  }}
+                >
+                  <title>{`Click to delete the line from ${lineName(link)}`}</title>
+                </path>
+              ))}
+          {newLine && (
+            <path
+              className="line new"
+              d={`M ${newLine.start.x} ${newLine.start.y} ${drawCurve(newLine.start, newLine.end)}`}
+            />
+          )}
         </svg>
-        {cards.map((card) => (
+
+        <article
+          className="agent lead"
+          data-kind="lead"
+          style={cardPlace(LEAD)}
+          onMouseEnter={() => setHovered(LEAD)}
+          onMouseLeave={() => setHovered(null)}
+        >
+          <CardContent agent={LEAD_CARD} />
+        </article>
+
+        {team.map((agent) => (
           <article
-            key={card.id}
-            className={cardClass(card)}
-            style={{
-              left: places[card.id].left,
-              top: places[card.id].top,
-              width: CARD_WIDTH,
-              height: CARD_HEIGHT,
-            }}
-            title={card.job}
-            onClick={() => card.id !== LEAD && onSelect(card.id)}
-            onMouseEnter={() => setHovered(card.id)}
+            key={agent.id}
+            className={cardClass(agent)}
+            data-kind={agent.kind}
+            data-name={agent.name}
+            style={cardPlace(agent.name)}
+            title={agent.job}
+            tabIndex={0}
+            onKeyDown={(event) => event.key === "Enter" && onSelect(agent.id)}
+            onPointerDown={(event) => startDrag(event, agent)}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={() => setDrag(null)}
+            onMouseEnter={() => setHovered(agent.name)}
             onMouseLeave={() => setHovered(null)}
           >
-            <strong>{card.name}</strong>
-            {statuses[card.id] && <small>{statuses[card.id]}</small>}
-            <p>{card.job}</p>
+            <CardContent agent={agent} status={statuses[agent.id]} />
+            {!working && (
+              <span
+                className="line-handle"
+                title="Drag to another agent to pass on this agent's work"
+                onPointerDown={(event) => startLine(event, agent)}
+                onPointerMove={moveLine}
+                onPointerUp={endLine}
+                onPointerCancel={() => setNewLine(null)}
+              />
+            )}
           </article>
         ))}
+
+        {team.length === 0 && (
+          <p className="hint">No team yet. Ask the Lead to build one, or add an agent yourself.</p>
+        )}
+        {lineToDelete && (
+          <svg className="delete-mark">
+            <g transform={`translate(${lineToDelete.middle.x} ${lineToDelete.middle.y})`}>
+              <circle r="12" />
+              <path d="M-4 -4 4 4 M4 -4 -4 4" />
+            </g>
+          </svg>
+        )}
       </div>
-      {team.length === 0 && <p className="hint">No team yet. Ask the Lead to build one.</p>}
+      <button className="fit" disabled={!view} onClick={() => onViewChange(null)}>
+        Fit
+      </button>
     </section>
+  );
+}
+
+function lineName(link) {
+  return `${link.from} to ${link.to}`;
+}
+
+function CardContent({ agent, status }) {
+  return (
+    <>
+      <header>
+        <AgentIcon kind={agent.kind} />
+        <div>
+          <strong>{agent.name}</strong>
+          {status && <small>{status}</small>}
+        </div>
+      </header>
+      <p>{agent.job}</p>
+    </>
   );
 }

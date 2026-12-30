@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from trellis.claude_code.claude_session import ClaudeSession
@@ -5,6 +6,7 @@ from trellis.team.team_builder import create_team_tools
 from trellis.team.team_run import run_team
 
 LEAD_PROMPT = Path(__file__).parent.parent / "prompts" / "lead.md"
+CHANGED_NOTE = "(The person changed the team by hand. The team is now:)"
 UNFINISHED_NOTE = "(The work before this message was stopped before it finished.)"
 
 
@@ -12,6 +14,7 @@ class Lead:
     def __init__(self, call_page):
         self.call_page = call_page
         self.agents = []
+        self.known_team = []
         self.briefs = None
         self.agent_sessions = {}
         self.person_messages = []
@@ -27,6 +30,10 @@ class Lead:
         if self.is_unfinished:
             message = f"{UNFINISHED_NOTE}\n\n{message}"
 
+        if describe_team(self.agents) != self.known_team:
+            self.known_team = describe_team(self.agents)
+            message = f"{CHANGED_NOTE} {json.dumps(self.known_team)}\n\n{message}"
+
         self.is_unfinished = True
         await self._speak(message)
         if self.briefs:
@@ -38,3 +45,7 @@ class Lead:
         self.call_page("startMessage", "Lead")
         async for text in self.session.stream_reply(message):
             self.call_page("addToMessage", text)
+
+
+def describe_team(agents):
+    return [{key: agent[key] for key in ("name", "kind", "job", "needs")} for agent in agents]

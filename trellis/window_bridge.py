@@ -15,6 +15,9 @@ class WindowBridge:
     def send_message(self, message):
         asyncio.run(self._answer_message(message))
 
+    def save_team(self, agents):
+        self._lead.agents = agents
+
     def stop_work(self):
         if self._answer and not self._answer.done():
             self._loop.call_soon_threadsafe(self._answer.cancel)

@@ -1,4 +1,8 @@
+from uuid import uuid4
+
 from claude_agent_sdk import create_sdk_mcp_server, tool
+
+AGENT_KINDS = ["manager", "researcher", "analyst", "builder", "checker", "writer", "other"]
 
 TEAM_SCHEMA = {
     "type": "object",
@@ -9,10 +13,11 @@ TEAM_SCHEMA = {
                 "type": "object",
                 "properties": {
                     "name": {"type": "string"},
+                    "kind": {"type": "string", "enum": AGENT_KINDS},
                     "job": {"type": "string"},
                     "needs": {"type": "array", "items": {"type": "string"}},
                 },
-                "required": ["name", "job", "needs"],
+                "required": ["name", "kind", "job", "needs"],
             },
         },
     },
@@ -41,7 +46,8 @@ BRIEFS_SCHEMA = {
 def create_team_tools(lead):
     @tool(
         "build_team",
-        "Build the team, or replace it. Always send every agent, in working order. "
+        "Build the team, or replace it. Give agents short names. "
+        "Always send every agent, in working order. "
         "'needs' names the earlier agents whose work this agent uses.",
         TEAM_SCHEMA,
     )
@@ -51,7 +57,8 @@ def create_team_tools(lead):
         team_problem = find_team_problem(team["agents"])
         if team_problem:
             return problem(team_problem)
-        lead.agents = team["agents"]
+        lead.known_team = team["agents"]
+        lead.agents = keep_ids_and_places(lead.agents, team["agents"])
         lead.call_page("showTeam", lead.agents)
         return success("The person can now see this team.")
 
@@ -85,6 +92,18 @@ def find_team_problem(agents):
             if name not in earlier_names:
                 return f"{agent['name']} needs {name}, who isn't listed before them."
         earlier_names.append(agent["name"])
+
+
+def keep_ids_and_places(old_agents, new_agents):
+    old = {agent["name"]: agent for agent in old_agents}
+    kept = []
+    for agent in new_agents:
+        previous = old.get(agent["name"], {})
+        agent = {**agent, "id": previous.get("id", uuid4().hex)}
+        if "place" in previous:
+            agent["place"] = previous["place"]
+        kept.append(agent)
+    return kept
 
 
 def success(text):

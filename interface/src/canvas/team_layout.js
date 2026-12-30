@@ -37,12 +37,31 @@ export function layOutTeam(team) {
   }
 
   const places = placeRows(rows);
+  const moved = team.filter((agent) => agent.place);
+  for (const { name, place } of moved) {
+    places[name] = { ...place, center: place.left + CARD_WIDTH / 2 };
+  }
+
+  const tops = cardPlaces(team, places).map((place) => place.top);
+  const top = Math.min(...tops);
+  const bottom = Math.max(...tops) + CARD_HEIGHT;
+
   return {
     places,
-    links: links.map((link) => ({ ...link, path: drawPath(link.stops, places) })),
-    width: Math.max(...rows.map(rowWidth)),
-    height: rows.length * (CARD_HEIGHT + ROW_GAP) - ROW_GAP,
+    links: links.map((link) => {
+      const isMoved = moved.some((agent) => agent.name === link.from || agent.name === link.to);
+      return { ...link, ...drawLine(isMoved ? [link.from, link.to] : link.stops, places) };
+    }),
+    width:
+      2 *
+      Math.max(...cardPlaces(team, places).map((place) => Math.abs(place.center) + CARD_WIDTH / 2)),
+    top,
+    height: bottom - top,
   };
+}
+
+function cardPlaces(team, places) {
+  return [places[LEAD], ...team.map((agent) => places[agent.name])];
 }
 
 function rowWidth(row) {
@@ -51,14 +70,13 @@ function rowWidth(row) {
 
 function placeRows(rows) {
   const places = {};
-  const widest = Math.max(...rows.map(rowWidth));
 
   rows.forEach((row, index) => {
     const pull = (item) =>
       item.from.reduce((total, id) => total + places[id].center, 0) / item.from.length;
     if (index > 0) row.sort((a, b) => pull(a) - pull(b));
 
-    let left = (widest - rowWidth(row)) / 2;
+    let left = -rowWidth(row) / 2;
     const top = index * (CARD_HEIGHT + ROW_GAP);
     for (const item of row) {
       places[item.id] = { left, top, center: left + item.width / 2 };
@@ -68,17 +86,23 @@ function placeRows(rows) {
   return places;
 }
 
-function drawPath(stops, places) {
+function drawLine(stops, places) {
   const [first, ...rest] = stops.map((id) => places[id]);
   let path = `M ${first.center} ${first.top + CARD_HEIGHT}`;
   let previous = first;
+  let middle;
 
   for (const next of rest) {
-    const start = previous.top + CARD_HEIGHT;
-    const middle = (start + next.top) / 2;
-    path += ` L ${previous.center} ${start}`;
-    path += ` C ${previous.center} ${middle} ${next.center} ${middle} ${next.center} ${next.top}`;
+    const start = { x: previous.center, y: previous.top + CARD_HEIGHT };
+    const end = { x: next.center, y: next.top };
+    path += ` L ${start.x} ${start.y} ${drawCurve(start, end)}`;
+    middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
     previous = next;
   }
-  return path;
+  return { path, middle };
+}
+
+export function drawCurve(start, end) {
+  const bend = Math.max(36, Math.abs(end.y - start.y) / 2);
+  return `C ${start.x} ${start.y + bend} ${end.x} ${end.y - bend} ${end.x} ${end.y}`;
 }

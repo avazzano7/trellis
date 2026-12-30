@@ -1,15 +1,42 @@
-body {
-  margin: 0;
-  font-family: "Segoe UI", sans-serif;
-}
-
 .conversation {
   display: flex;
   flex: none;
   flex-direction: column;
   width: 440px;
   height: 100vh;
-  border-left: 1px solid #ddd;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+}
+
+.conversation.collapsed {
+  width: 60px;
+  align-items: center;
+  padding-top: 12px;
+}
+
+.conversation.collapsed button {
+  min-height: 150px;
+  padding: 14px 0;
+  width: 36px;
+  writing-mode: vertical-rl;
+}
+
+.conversation.collapsed button.unread {
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.conversation header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.conversation h2 {
+  margin: 0;
+  font-size: 16px;
 }
 
 /* column-reverse keeps the newest message in view. */
@@ -18,27 +45,84 @@ body {
   flex: 1;
   flex-direction: column-reverse;
   overflow-y: auto;
-  padding: 24px;
+  padding: 20px;
 }
 
 .messages > div {
   margin-bottom: auto;
 }
 
-.message p {
-  margin: 4px 0 20px;
+.message {
+  margin-bottom: 24px;
+}
+
+.message .speaker {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.message .agent-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.message.from-you {
+  margin-left: 48px;
+  padding: 10px 14px;
+  background: var(--soft);
+  border-radius: 13px;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.message .thinking {
+  color: var(--dim);
+  animation: breathe 1.6s ease-in-out infinite;
 }
 
 .conversation form {
   display: flex;
   gap: 8px;
-  padding: 16px 24px;
-  border-top: 1px solid #ddd;
+  align-items: flex-end;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
 }
 
-.conversation input {
+.conversation textarea {
   flex: 1;
-  padding: 10px;
+  min-width: 0;
+  max-height: 180px;
+  padding: 9px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: inherit;
+  field-sizing: content;
   font: inherit;
+  resize: none;
+}
+
+.conversation form button {
+  min-height: 42px;
+}
+
+.conversation .send {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--panel);
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message .thinking {
+    animation: none;
+  }
 }

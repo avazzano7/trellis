@@ -2,24 +2,24 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  box-sizing: border-box;
+  background: var(--panel);
   width: 380px;
   height: 100vh;
-  border-left: 1px solid #ddd;
+  border-left: 1px solid var(--border);
 }
 
 .agent-panel header {
   display: flex;
   gap: 12px;
   align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid #ddd;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
 }
 
 .agent-panel h2 {
+  flex: 1;
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   overflow-wrap: anywhere;
 }
 
@@ -44,13 +44,63 @@
   margin-bottom: auto;
 }
 
-.agent-job {
-  margin: 0 0 8px;
-  color: #5b6058;
+.agent-panel summary {
+  cursor: pointer;
+  font-weight: 600;
 }
 
-.agent-work {
+.agent-panel fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.agent-panel fieldset:disabled {
+  opacity: 0.5;
+}
+
+.agent-panel label {
+  display: grid;
+  gap: 4px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.agent-panel label.need {
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.agent-panel input:not([type="checkbox"]),
+.agent-panel select,
+.agent-panel textarea {
+  width: 100%;
+  padding: 8px 11px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--ink);
+  field-sizing: content;
+  font: inherit;
+  font-size: 15px;
+  resize: none;
+}
+
+.agent-panel select {
+  text-transform: capitalize;
+}
+
+.agent-panel .delete {
+  justify-self: start;
+  color: var(--bad);
+}
+
+.nothing-yet {
   margin: 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+  color: var(--dim);
 }

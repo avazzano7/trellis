@@ -1,0 +1,93 @@
+:root {
+  color-scheme: dark;
+  --background: #121312;
+  --dot: #30332f;
+  --panel: #1c1e1c;
+  --soft: #262926;
+  --ink: #eef0ec;
+  --dim: #a3a99f;
+  --border: #343833;
+  --wire: #6b7168;
+  --good: #7fd69b;
+  --warning: #f6a869;
+  --bad: #ff9a92;
+  --shadow: 0 6px 20px #00000055;
+}
+
+/* Each kind of agent has its own color. */
+[data-kind] {
+  --kind: #b6bfcb;
+}
+[data-kind="lead"] {
+  --kind: #eef0ec;
+}
+[data-kind="manager"] {
+  --kind: #d3a3e4;
+}
+[data-kind="researcher"] {
+  --kind: #8fbdf2;
+}
+[data-kind="analyst"] {
+  --kind: #6fd0c8;
+}
+[data-kind="builder"] {
+  --kind: #f6a869;
+}
+[data-kind="checker"] {
+  --kind: #f594ad;
+}
+[data-kind="writer"] {
+  --kind: #c2d06f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font:
+    15px/1.5 "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+
+button {
+  min-height: 36px;
+  padding: 0 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+button:hover:enabled {
+  background: var(--soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.app {
+  display: flex;
+}
+
+.app main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  height: 100vh;
+}

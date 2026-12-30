@@ -1,39 +1,74 @@
 .canvas {
+  position: relative;
   flex: 1;
   min-width: 0;
-  height: 100vh;
-  overflow: auto;
-  box-sizing: border-box;
-  padding: 40px;
-  background: #eeefec radial-gradient(#c9cbc5 1px, transparent 1px) 0 0 / 22px 22px;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--background) radial-gradient(var(--dot) 1px, transparent 1px);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.canvas.panning {
+  cursor: grabbing;
+}
+
+.canvas .fit {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
 }
 
 .team {
-  position: relative;
-  margin: 0 auto;
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.team > svg {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
 }
 
 .agent {
   position: absolute;
   box-sizing: border-box;
   padding: 12px 14px;
-  background: white;
-  border: 1px solid #dcdfd8;
+  background: var(--panel);
+  border: 1px solid var(--border);
   border-radius: 13px;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 6%);
+  box-shadow: var(--shadow);
 }
 
 .agent:hover,
 .agent.lead {
-  border-color: #181a17;
+  border-color: var(--kind);
 }
 
 .agent:not(.lead) {
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 
 .agent.selected {
-  outline: 2px solid #181a17;
+  outline: 2px solid var(--kind);
+}
+
+.agent header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 36px;
+}
+
+.agent header > div {
+  min-width: 0;
+  line-height: 1.25;
 }
 
 .agent strong {
@@ -45,24 +80,24 @@
 
 .agent p {
   display: -webkit-box;
-  margin: 4px 0 0;
+  margin: 8px 0 0;
   overflow: hidden;
-  color: #5b6058;
+  color: var(--dim);
   font-size: 13px;
   line-height: 1.4;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
 }
 
 .line {
   fill: none;
-  stroke: #9a9f95;
+  stroke: var(--wire);
   stroke-width: 2;
   transition: opacity 0.15s;
 }
 
 .line.lit {
-  stroke: #181a17;
+  stroke: var(--ink);
   stroke-width: 3;
 }
 
@@ -71,19 +106,20 @@
 }
 
 .hint {
-  color: #5b6058;
+  position: absolute;
+  top: 120px;
+  left: -220px;
+  width: 440px;
+  margin: 0;
+  color: var(--dim);
   text-align: center;
 }
 
 .agent small {
   display: block;
-  color: #5b6058;
+  color: var(--dim);
   font-weight: 600;
   text-transform: capitalize;
-}
-
-.agent small + p {
-  -webkit-line-clamp: 2;
 }
 
 .agent.waiting {
@@ -91,39 +127,39 @@
 }
 
 .agent.working {
-  border-color: #2563a8;
+  border-color: var(--kind);
   animation: glow 1.4s ease-in-out infinite;
 }
 
 .agent.working small {
-  color: #2563a8;
+  color: var(--kind);
 }
 
 .agent.done small {
-  color: #1f7a3f;
+  color: var(--good);
 }
 
 .agent.failed {
-  border-color: #b3261e;
+  border-color: var(--bad);
 }
 
 .agent.stopped small {
-  color: #b8500a;
+  color: var(--warning);
 }
 
 .agent.failed small {
-  color: #b3261e;
+  color: var(--bad);
 }
 
 .line.moving {
-  stroke: #2563a8;
+  stroke: var(--ink);
   stroke-dasharray: 8 6;
   animation: flow 0.6s linear infinite;
 }
 
 @keyframes glow {
   50% {
-    box-shadow: 0 0 0 6px rgb(37 99 168 / 20%);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--kind) 25%, transparent);
   }
 }
 
@@ -138,4 +174,72 @@
   .line.moving {
     animation: none;
   }
+}
+
+.agent.dragging {
+  z-index: 1;
+  cursor: grabbing;
+}
+
+.agent.can-connect {
+  outline: 2px dashed var(--kind);
+  outline-offset: 3px;
+}
+
+.agent.cannot-connect {
+  opacity: 0.35;
+}
+
+.line-handle {
+  position: absolute;
+  bottom: -11px;
+  left: calc(50% - 11px);
+  width: 22px;
+  height: 22px;
+  background: var(--kind);
+  border: 6px solid var(--panel);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--kind);
+  cursor: crosshair;
+  opacity: 0;
+  touch-action: none;
+}
+
+.agent:hover .line-handle,
+.agent.selected .line-handle {
+  opacity: 1;
+}
+
+.line.new {
+  stroke: var(--ink);
+  stroke-dasharray: 6 5;
+  pointer-events: none;
+}
+
+.line-hover-area {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+.line.deleting {
+  stroke: var(--bad);
+  stroke-width: 3;
+}
+
+.delete-mark {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.delete-mark circle {
+  fill: var(--panel);
+  stroke: var(--bad);
+}
+
+.delete-mark path {
+  stroke: var(--bad);
+  stroke-width: 2;
 }

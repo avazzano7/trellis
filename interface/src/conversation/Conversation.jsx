@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { listenToPython, sendMessage, stopWork } from "../python_bridge";
+import AgentIcon from "../shared/AgentIcon";
+import FormattedText from "../shared/FormattedText";
 import "./conversation.css";
 
-export default function Conversation() {
+export default function Conversation({ working, setWorking }) {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
-  const [working, setWorking] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [seenCount, setSeenCount] = useState(0);
 
   function startMessage(speaker, text = "") {
     setMessages((current) => [...current, { speaker, text }]);
@@ -37,37 +40,85 @@ export default function Conversation() {
     setWorking(false);
   }
 
+  function handleKeyDown(event) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    event.currentTarget.form.requestSubmit();
+  }
+
+  function collapse() {
+    setSeenCount(messages.length);
+    setCollapsed(true);
+  }
+
   // A message with no text yet only shows while its speaker is working on it.
   const visibleMessages = messages.filter(
     (message, index) => message.text || (working && index === messages.length - 1),
   );
 
+  if (collapsed) {
+    const hasUnread = messages.length > seenCount;
+    return (
+      <section className="conversation collapsed">
+        <button className={hasUnread ? "unread" : ""} onClick={() => setCollapsed(false)}>
+          Conversation{hasUnread && " · new"}
+        </button>
+      </section>
+    );
+  }
+
   return (
     <section className="conversation">
+      <header>
+        <h2>Conversation</h2>
+        <button onClick={collapse}>Hide</button>
+      </header>
       <div className="messages">
         <div>
           {visibleMessages.map((message, index) => (
-            <div key={index} className="message">
-              <strong>{message.speaker}</strong>
-              <p>{message.text || "Thinking…"}</p>
-            </div>
+            <Message key={index} message={message} />
           ))}
         </div>
       </div>
       <form onSubmit={handleSubmit}>
-        <input
+        <textarea
+          rows={1}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={handleKeyDown}
           placeholder="Message the Lead"
+          aria-label="Message the Lead"
         />
         {working ? (
           <button key="stop" type="button" onClick={stopWork}>
             Stop
           </button>
         ) : (
-          <button key="send">Send</button>
+          <button key="send" className="send">
+            Send
+          </button>
         )}
       </form>
     </section>
+  );
+}
+
+function Message({ message }) {
+  if (message.speaker === "You") {
+    return <div className="message from-you">{message.text}</div>;
+  }
+
+  return (
+    <div className="message">
+      <div className="speaker">
+        {message.speaker === "Lead" && <AgentIcon kind="lead" />}
+        {message.speaker}
+      </div>
+      {message.text ? (
+        <FormattedText text={message.text} />
+      ) : (
+        <span className="thinking">Thinking…</span>
+      )}
+    </div>
   );
 }
