@@ -3,12 +3,12 @@ import json
 
 import webview
 
-from trellis.claude_code.claude_session import ClaudeSession
+from trellis.team.lead import start_lead_session
 
 
 class WindowBridge:
     def __init__(self):
-        self._lead_session = ClaudeSession()
+        self._lead_session = start_lead_session()
 
     def send_message(self, message):
         asyncio.run(self._stream_reply(message))
