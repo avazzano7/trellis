@@ -63,6 +63,10 @@ export function newConversation() {
   return window.pywebview.api.new_conversation();
 }
 
+export function getRecentUsage() {
+  return window.pywebview.api.get_recent_usage();
+}
+
 export function renameConversation(id, title) {
   return window.pywebview.api.rename_conversation(id, title);
 }

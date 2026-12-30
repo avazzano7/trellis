@@ -30,6 +30,7 @@ class Lead:
             "", {"trellis": create_team_tools(self)}, self._describe_history, self._show_tool_start
         )
         self.session.tool_sets = ["web"]
+        self._watch_usage(self.session, "Lead", "lead")
 
         conversation = queries.read_conversation(conversation_id)
         self.conversation_id = conversation_id
@@ -140,6 +141,7 @@ class Lead:
         team_agent = self.team_agents[agent_id]
         team_agent.session.model = agent.get("model") or self.default_model
         team_agent.session.tool_sets = agent.get("tools") or []
+        self._watch_usage(team_agent.session, agent["name"], agent["kind"])
         return team_agent
 
     async def ask_person(self, agent, question):
@@ -197,6 +199,28 @@ class Lead:
                 self.record("message", {**speaker, "text": written, "lookups": lookups})
             self.save_photo()
         return written
+
+    def _watch_usage(self, session, name, kind):
+        def save_usage(tokens):
+            model = session.model or self.default_model
+            model_name = next((m["name"] for m in self.models if m["value"] == model), "")
+            usage = {"name": name, "kind": kind, "model": model_name, **tokens}
+            self.record("usage", usage)
+            self.call_page("addUsage", usage)
+
+        def show_plan_limit(limit):
+            self.call_page(
+                "showPlanLimit",
+                {
+                    "type": limit.rate_limit_type,
+                    "status": limit.status,
+                    "used": limit.utilization,
+                    "resetsAt": limit.resets_at,
+                },
+            )
+
+        session.on_usage = save_usage
+        session.on_plan_limit = show_plan_limit
 
     def _set_can_continue(self, can_continue):
         self.can_continue = can_continue

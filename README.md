@@ -76,6 +76,7 @@ Only `conversations`, `events` and `saved_teams` are real tables. `photo` and `a
 | `brief` | An agent was given its work | `id`, `brief`, and `received`, the full text it got |
 | `work` | An agent wrote something | `id`, `text` |
 | `lookup` | An agent searched the web or read a page | `id`, `lookup` |
+| `usage` | The Lead or an agent finished a turn | `name`, `kind`, `model`, and the tokens `read` and `written` |
 | `question` | An agent asked you something | `speaker`, `kind`, `agentId`, `text` |
 | `answer` | You answered | `agentId`, `answer`, and `told_agents`, the text the team got |
 

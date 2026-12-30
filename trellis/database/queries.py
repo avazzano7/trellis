@@ -68,6 +68,18 @@ def add_event(conversation_id, event_type, data):
         )
 
 
+def add_up_recent_usage(days):
+    """What every conversation together has used in the last few days."""
+    with open_database() as database:
+        row = database.execute(
+            "SELECT total(data ->> 'read') AS read, total(data ->> 'written') AS written "
+            "FROM events "
+            "WHERE event_type = 'usage' AND datetime(created_at) > datetime('now', ?)",
+            (f"-{days} days",),
+        ).fetchone()
+        return dict(row)
+
+
 def save_photo(conversation_id, photo):
     with open_database() as database:
         database.execute(

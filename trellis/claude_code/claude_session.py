@@ -1,6 +1,7 @@
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
+    RateLimitEvent,
     ResultMessage,
     StreamEvent,
     ToolUseBlock,
@@ -22,6 +23,8 @@ class ClaudeSession:
         self.get_history = get_history
         self.on_tool_start = on_tool_start
         self.on_lookup = None
+        self.on_usage = None
+        self.on_plan_limit = None
         self.tool_sets = []
         self.model = None
         self.session_id = None
@@ -47,24 +50,45 @@ class ClaudeSession:
             resume=self.session_id,
         )
         has_text = False
-        async for event in query(prompt=message, options=options):
-            if isinstance(event, StreamEvent):
-                self.session_id = event.session_id
-                block = event.event.get("content_block", {})
-                delta = event.event.get("delta", {})
-                if block.get("type") == "text" and has_text:
-                    yield "\n\n"
-                elif block.get("type") == "tool_use" and self.on_tool_start:
-                    self.on_tool_start(block["name"])
-                elif delta.get("type") == "text_delta":
-                    has_text = True
-                    yield delta["text"]
-            elif isinstance(event, AssistantMessage):
-                for block in event.content:
-                    lookup = isinstance(block, ToolUseBlock) and describe_lookup(
-                        block.name, block.input
-                    )
-                    if lookup:
-                        self.on_lookup(lookup)
-            elif isinstance(event, ResultMessage):
-                self.session_id = event.session_id
+        tokens = {"read": 0, "written": 0}
+        try:
+            async for event in query(prompt=message, options=options):
+                if isinstance(event, StreamEvent):
+                    self.session_id = event.session_id
+                    block = event.event.get("content_block", {})
+                    delta = event.event.get("delta", {})
+                    count_tokens(event.event, tokens)
+                    if block.get("type") == "text" and has_text:
+                        yield "\n\n"
+                    elif block.get("type") == "tool_use" and self.on_tool_start:
+                        self.on_tool_start(block["name"])
+                    elif delta.get("type") == "text_delta":
+                        has_text = True
+                        yield delta["text"]
+                elif isinstance(event, AssistantMessage):
+                    for block in event.content:
+                        lookup = isinstance(block, ToolUseBlock) and describe_lookup(
+                            block.name, block.input
+                        )
+                        if lookup:
+                            self.on_lookup(lookup)
+                elif isinstance(event, RateLimitEvent):
+                    self.on_plan_limit(event.rate_limit_info)
+                elif isinstance(event, ResultMessage):
+                    self.session_id = event.session_id
+        finally:
+            if tokens["read"]:
+                self.on_usage(tokens)
+
+
+def count_tokens(event, tokens):
+    # Claude Code's own totals can include earlier turns, so count each reply as it arrives.
+    if event["type"] == "message_start":
+        usage = event["message"]["usage"]
+        tokens["read"] += (
+            usage["input_tokens"]
+            + (usage.get("cache_read_input_tokens") or 0)
+            + (usage.get("cache_creation_input_tokens") or 0)
+        )
+    elif event["type"] == "message_delta":
+        tokens["written"] += event["usage"]["output_tokens"]

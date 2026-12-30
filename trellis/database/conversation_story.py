@@ -9,6 +9,7 @@ def read_story(events):
     progress = {}
     finished_work = {}
     person_messages = []
+    usage = []
 
     for event in events:
         data = event["data"]
@@ -31,6 +32,8 @@ def read_story(events):
                 agent.update(brief=data["brief"], received=data["received"], lookups=[])
             case "lookup":
                 progress[data["id"]]["lookups"].append(data["lookup"])
+            case "usage":
+                usage.append(data)
             case "work":
                 progress.setdefault(data["id"], {})["work"] = data["text"]
             case "status":
@@ -52,6 +55,7 @@ def read_story(events):
         "progress": progress,
         "finished_work": finished_work,
         "person_messages": person_messages,
+        "usage": usage,
     }
 
 

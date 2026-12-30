@@ -77,7 +77,11 @@ class WindowBridge:
             "canContinue": self._lead.can_continue,
             "messages": story["messages"],
             "progress": story["progress"],
+            "usage": story["usage"],
         }
+
+    def get_recent_usage(self):
+        return queries.add_up_recent_usage(days=7)
 
     # The team
 

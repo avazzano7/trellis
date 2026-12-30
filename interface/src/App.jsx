@@ -19,6 +19,7 @@ import {
 import { addAgent, deleteAgent, tidyUp } from "./team_editing";
 import { copyTeam, createTeam } from "./team_templates";
 import "./theme.css";
+import UsagePanel from "./usage/UsagePanel";
 import { useSignIn } from "./welcome/use_sign_in";
 import WelcomeScreen from "./welcome/WelcomeScreen";
 
@@ -31,6 +32,8 @@ export default function App() {
   const [leadModel, setLeadModelShown] = useState(null);
   const [defaultModel, setDefaultModel] = useState(null);
   const [progress, setProgress] = useAgentProgress();
+  const [usage, setUsage] = useState([]);
+  const [planLimits, setPlanLimits] = useState({});
   const { status: signInStatus, startSignIn } = useSignIn();
   const [hasEntered, setHasEntered] = useState(false);
   const conversation = useConversation(startSignIn);
@@ -67,6 +70,7 @@ export default function App() {
     const saved = await opening;
     setTeams({ team: saved.team, past: [] });
     setProgress(saved.progress);
+    setUsage(saved.usage);
     setLeadModelShown(saved.leadModel);
     setSelectedId(null);
     setView(null);
@@ -86,6 +90,8 @@ export default function App() {
         setDesigning(false);
       },
       showDesigning: () => setDesigning(true),
+      addUsage: (used) => setUsage((current) => [...current, used]),
+      showPlanLimit: (limit) => setPlanLimits((current) => ({ ...current, [limit.type]: limit })),
     });
     show(openLatestConversation());
   }, []);
@@ -145,6 +151,7 @@ export default function App() {
           onSelect={setSelectedId}
           onEdit={editTeam}
         />
+        <UsagePanel usage={usage} planLimits={planLimits} />
       </main>
       {selectedId === LEAD && (
         <LeadPanel

@@ -1,0 +1,92 @@
+.usage {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+}
+
+.usage > button {
+  position: relative;
+}
+
+.usage-click-away {
+  position: fixed;
+  inset: 0;
+}
+
+.usage-details {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: 340px;
+  max-height: calc(100vh - 140px);
+  padding: 16px 18px;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+}
+
+.usage-details h3 {
+  margin: 18px 0 4px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.usage-details h3:first-child {
+  margin-top: 0;
+}
+
+.usage-details small,
+.usage-note {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.total,
+.plan-limit {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  margin: 0 0 12px;
+}
+
+.total strong {
+  font-size: 18px;
+}
+
+.plan-limit small {
+  grid-column: 1 / -1;
+}
+
+.agent-usage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.agent-usage strong {
+  overflow-wrap: anywhere;
+}
+
+.agent-usage .share {
+  grid-column: 1 / -1;
+}
+
+.share {
+  height: 4px;
+  background: var(--soft);
+  border-radius: 2px;
+}
+
+.share div {
+  height: 100%;
+  background: var(--kind);
+  border-radius: 2px;
+}
+
+.usage-note {
+  margin: 18px 0 0;
+}
