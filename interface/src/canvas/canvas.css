@@ -1,0 +1,19 @@
+.canvas {
+  flex: 1;
+  height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 24px;
+}
+
+.agent {
+  max-width: 420px;
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.agent p {
+  margin: 6px 0;
+}

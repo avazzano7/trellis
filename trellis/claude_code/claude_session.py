@@ -4,8 +4,9 @@ from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, StreamEvent, que
 
 
 class ClaudeSession:
-    def __init__(self, instructions):
+    def __init__(self, instructions, trellis_tools):
         self.instructions = instructions
+        self.trellis_tools = trellis_tools
         self.session_id = None
 
     async def stream_reply(self, message):
@@ -13,15 +14,22 @@ class ClaudeSession:
             cli_path=shutil.which("claude"),
             system_prompt=self.instructions,
             tools=[],
+            mcp_servers={"trellis": self.trellis_tools},
+            allowed_tools=["mcp__trellis"],
             setting_sources=[],
             strict_mcp_config=True,
             include_partial_messages=True,
             resume=self.session_id,
         )
+        has_text = False
         async for event in query(prompt=message, options=options):
             if isinstance(event, StreamEvent):
+                block = event.event.get("content_block", {})
                 delta = event.event.get("delta", {})
-                if delta.get("type") == "text_delta":
+                if block.get("type") == "text" and has_text:
+                    yield "\n\n"
+                elif delta.get("type") == "text_delta":
+                    has_text = True
                     yield delta["text"]
             elif isinstance(event, ResultMessage):
                 self.session_id = event.session_id

@@ -20,11 +20,12 @@ body {
   white-space: pre-wrap;
 }
 
-.conversation form {
+.conversation {
   display: flex;
-  gap: 8px;
-  padding: 16px 24px;
-  border-top: 1px solid #ddd;
+  flex-direction: column;
+  width: 440px;
+  height: 100vh;
+  border-left: 1px solid #ddd;
 }
 
 .conversation input {
