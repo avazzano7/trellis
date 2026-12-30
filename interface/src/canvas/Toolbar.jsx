@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { deleteSavedTeam, listSavedTeams, saveTeamForReuse } from "../python_bridge";
 import AgentIcon from "../shared/AgentIcon";
 import Logo from "../shared/Logo";
 import { AGENT_KINDS } from "../team_editing";
@@ -9,11 +10,28 @@ export default function Toolbar({
   working,
   canUndo,
   canTidy,
+  team,
   onUseTemplate,
+  onUseSavedTeam,
   onAdd,
   onUndo,
   onTidy,
 }) {
+  const [savedTeams, setSavedTeams] = useState([]);
+
+  useEffect(() => {
+    listSavedTeams().then(setSavedTeams);
+  }, []);
+
+  async function handleSave(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const name = new FormData(form).get("name").trim();
+    if (!name) return;
+    setSavedTeams(await saveTeamForReuse(name, team));
+    form.reset();
+  }
+
   return (
     <header className="toolbar">
       <h1>
@@ -26,6 +44,33 @@ export default function Toolbar({
             {name}
           </button>
         ))}
+        {savedTeams.length > 0 && <strong>Your teams</strong>}
+        {savedTeams.map((saved) => (
+          <div key={saved.id} className="saved-team">
+            <button onClick={() => onUseSavedTeam(saved)}>{saved.name}</button>
+            <button
+              aria-label={`Delete ${saved.name}`}
+              title="Delete this saved team"
+              onClick={async (event) => {
+                event.stopPropagation();
+                setSavedTeams(await deleteSavedTeam(saved.id));
+              }}
+            >
+              ×
+            </button>
+          </div>
+        ))}
+        {team.length > 0 && (
+          <form onSubmit={handleSave} onClick={(event) => event.stopPropagation()}>
+            <input
+              name="name"
+              maxLength={40}
+              placeholder="Save this team as…"
+              aria-label="Save this team as"
+            />
+            <button>Save</button>
+          </form>
+        )}
       </Menu>
       <Menu label="Add agent" disabled={working}>
         {AGENT_KINDS.map((kind) => (

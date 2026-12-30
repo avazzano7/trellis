@@ -7,9 +7,17 @@ import { LEAD } from "./canvas/team_layout";
 import Toolbar from "./canvas/Toolbar";
 import Conversation from "./conversation/Conversation";
 import { useConversation } from "./conversation/use_conversation";
-import { getModels, listenToPython, saveTeam, setLeadModel } from "./python_bridge";
+import {
+  getModels,
+  listenToPython,
+  newConversation,
+  openConversation,
+  openLatestConversation,
+  saveTeam,
+  setLeadModel,
+} from "./python_bridge";
 import { addAgent, deleteAgent, tidyUp } from "./team_editing";
-import { createTeam } from "./team_templates";
+import { copyTeam, createTeam } from "./team_templates";
 import "./theme.css";
 import { useSignIn } from "./welcome/use_sign_in";
 import WelcomeScreen from "./welcome/WelcomeScreen";
@@ -22,7 +30,7 @@ export default function App() {
   const [models, setModels] = useState([]);
   const [leadModel, setLeadModelShown] = useState(null);
   const [defaultModel, setDefaultModel] = useState(null);
-  const progress = useAgentProgress();
+  const [progress, setProgress] = useAgentProgress();
   const { status: signInStatus, startSignIn } = useSignIn();
   const [hasEntered, setHasEntered] = useState(false);
   const conversation = useConversation(startSignIn);
@@ -49,9 +57,20 @@ export default function App() {
     setSelectedId(newTeam.at(-1).id);
   }
 
-  function handleTemplate(name) {
-    editTeam(createTeam(name, defaultModel));
+  function replaceTeam(newTeam) {
+    editTeam(newTeam);
     setView(null);
+  }
+
+  // Puts a saved conversation back on the screen.
+  async function show(opening) {
+    const saved = await opening;
+    setTeams({ team: saved.team, past: [] });
+    setProgress(saved.progress);
+    setLeadModelShown(saved.leadModel);
+    setSelectedId(null);
+    setView(null);
+    conversation.load(saved);
   }
 
   function handleLeadModel(model) {
@@ -68,6 +87,7 @@ export default function App() {
       },
       showDesigning: () => setDesigning(true),
     });
+    show(openLatestConversation());
   }, []);
 
   // The models on offer can depend on who is signed in.
@@ -77,7 +97,6 @@ export default function App() {
     getModels().then((found) => {
       setModels(found.models);
       setDefaultModel(found.default);
-      setLeadModelShown((current) => current ?? found.default);
     });
   }, [signInStatus]);
 
@@ -105,7 +124,9 @@ export default function App() {
           working={working}
           canUndo={past.length > 0}
           canTidy={team.some((agent) => agent.place)}
-          onUseTemplate={handleTemplate}
+          team={team}
+          onUseTemplate={(name) => replaceTeam(createTeam(name, defaultModel))}
+          onUseSavedTeam={(saved) => replaceTeam(copyTeam(saved.team))}
           onAdd={handleAdd}
           onUndo={undo}
           onTidy={() => editTeam(tidyUp(team))}
@@ -114,7 +135,7 @@ export default function App() {
           team={team}
           progress={progress}
           models={models}
-          leadModel={leadModel}
+          leadModel={leadModel ?? defaultModel}
           working={working}
           talkingAgentId={conversation.talkingAgentId}
           designing={designing}
@@ -130,7 +151,7 @@ export default function App() {
           team={team}
           progress={progress}
           models={models}
-          model={leadModel}
+          model={leadModel ?? defaultModel}
           working={working}
           onModel={handleLeadModel}
           onClose={() => setSelectedId(null)}
@@ -148,7 +169,13 @@ export default function App() {
           onClose={() => setSelectedId(null)}
         />
       )}
-      <Conversation conversation={conversation} team={team} progress={progress} />
+      <Conversation
+        conversation={conversation}
+        team={team}
+        progress={progress}
+        onNew={() => show(newConversation())}
+        onOpen={(id) => show(openConversation(id))}
+      />
     </div>
   );
 }

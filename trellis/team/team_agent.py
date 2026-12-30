@@ -9,12 +9,13 @@ QUESTIONS_PER_RUN = 2
 
 
 class TeamAgent:
-    def __init__(self):
+    def __init__(self, get_history):
         self.question = None
         self.questions_left = 0
         self.session = ClaudeSession(
             AGENT_PROMPT.read_text(encoding="utf-8"),
             {"trellis": create_question_tool(self)},
+            get_history,
         )
 
 

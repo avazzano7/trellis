@@ -10,6 +10,7 @@ NO_BRIEF = "There is no brief for you. Do your job for this piece of work."
 def start_run(lead):
     lead.briefs = {agent["id"]: lead.new_briefs[agent["name"]] for agent in lead.agents}
     lead.finished_work = {}
+    lead.record("run_started", {"team": lead.agents})
 
 
 async def run_team(lead):
@@ -19,15 +20,20 @@ async def run_team(lead):
     free_places = asyncio.Semaphore(AGENTS_AT_ONCE)
 
     def show_status(agent, status):
+        lead.record("status", {"id": agent["id"], "status": status})
         lead.call_page("showStatus", {"id": agent["id"], "status": status})
 
     async def work_once(agent, message):
         async with free_places:
             show_status(agent, "working")
             work = ""
-            async for text in lead.find_team_agent(agent).session.stream_reply(message):
-                work += text
-                lead.call_page("addToWork", {"id": agent["id"], "text": text})
+            try:
+                async for text in lead.find_team_agent(agent).session.stream_reply(message):
+                    work += text
+                    lead.call_page("addToWork", {"id": agent["id"], "text": text})
+            finally:
+                lead.record("work", {"id": agent["id"], "text": work})
+                lead.save_photo()
             return work
 
     async def do_work(agent):
@@ -39,7 +45,9 @@ async def run_team(lead):
         team_agent.questions_left = QUESTIONS_PER_RUN
         brief = lead.briefs.get(agent["id"], NO_BRIEF)
         message = write_agent_message(lead, agent, brief, needed_work)
-        lead.call_page("showBrief", {"id": agent["id"], "brief": brief, "received": message})
+        briefing = {"id": agent["id"], "brief": brief, "received": message}
+        lead.record("brief", briefing)
+        lead.call_page("showBrief", briefing)
         try:
             work = await work_once(agent, message)
             while team_agent.question:
@@ -47,6 +55,9 @@ async def run_team(lead):
                 answer = await lead.ask_person(agent, team_agent.question)
                 team_agent.question = None
                 work = await work_once(agent, f"The person's answer: {answer}")
+        except asyncio.CancelledError:
+            show_status(agent, "stopped")
+            raise
         except Exception:
             show_status(agent, "failed")
             raise

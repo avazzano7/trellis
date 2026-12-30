@@ -34,7 +34,7 @@ export function useAgentProgress() {
     });
   }, []);
 
-  return progress;
+  return [progress, setProgress];
 }
 
 function changeStatus(agent, status) {

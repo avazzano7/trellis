@@ -46,7 +46,10 @@
   color: var(--panel);
 }
 
-.conversation header {
+.conversation > header {
+  position: relative;
+  z-index: 4;
+  gap: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -152,4 +155,94 @@
 
 .sign-in-again {
   margin-top: 12px;
+}
+
+.conversation .title {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+  margin-left: -8px;
+  border-color: transparent;
+}
+
+.conversation .title h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 12px;
+  left: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 60vh;
+  padding: 6px;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+}
+
+.conversation-list p {
+  margin: 10px;
+  color: var(--dim);
+}
+
+.conversation-list .row,
+.conversation-list form {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  border-radius: 9px;
+}
+
+.conversation-list .row.current {
+  background: var(--soft);
+}
+
+.conversation-list button {
+  flex: none;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  font-weight: 500;
+}
+
+.conversation-list button:hover {
+  background: var(--border);
+}
+
+.conversation-list .open {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.conversation-list .open span {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-list small {
+  color: var(--dim);
+}
+
+.conversation-list .delete {
+  color: var(--bad);
+}
+
+.conversation-list input {
+  flex: 1;
+  min-width: 0;
 }

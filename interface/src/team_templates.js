@@ -99,11 +99,12 @@ const TEMPLATES = {
 export const TEMPLATE_NAMES = Object.keys(TEMPLATES);
 
 export function createTeam(templateName, model) {
-  return TEMPLATES[templateName].map((agent, index) => ({
-    ...agent,
-    model,
-    id: `agent-${Date.now()}-${index}`,
-  }));
+  return copyTeam(TEMPLATES[templateName].map((agent) => ({ ...agent, model })));
+}
+
+// New ids keep a copy separate from the team it came from.
+export function copyTeam(team) {
+  return team.map((agent, index) => ({ ...agent, id: `agent-${Date.now()}-${index}` }));
 }
 
 function agent(name, kind, job, needs = []) {

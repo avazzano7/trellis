@@ -124,3 +124,12 @@ button:hover:enabled {
   border-color: var(--ink);
   color: var(--panel);
 }
+
+input:not([type="checkbox"]) {
+  padding: 8px 11px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--ink);
+  font: inherit;
+}

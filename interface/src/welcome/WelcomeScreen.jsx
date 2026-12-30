@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Logo from "../shared/Logo";
 import ThinkingDots from "../shared/ThinkingDots";
 import "./welcome.css";
@@ -7,13 +7,18 @@ const CLAUDE_CODE_PAGE = "https://code.claude.com/docs";
 
 export default function WelcomeScreen({ status, onSignIn }) {
   const [isGone, setIsGone] = useState(false);
+
+  // Leave once the fade out has finished.
+  useEffect(() => {
+    if (status !== "ready") return;
+    const leaving = setTimeout(() => setIsGone(true), 800);
+    return () => clearTimeout(leaving);
+  }, [status]);
+
   if (isGone) return null;
 
   return (
-    <section
-      className={`welcome ${status}`}
-      onTransitionEnd={(event) => event.target === event.currentTarget && setIsGone(true)}
-    >
+    <section className={`welcome ${status}`}>
       <Logo
         key={status === "waiting" ? "waiting" : "growing"}
         size={210}

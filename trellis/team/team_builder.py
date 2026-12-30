@@ -60,6 +60,7 @@ def create_team_tools(lead):
             return problem(team_problem)
         lead.known_team = team["agents"]
         lead.agents = keep_ids_and_places(lead.agents, team["agents"])
+        lead.save_photo()
         lead.call_page("showTeam", lead.agents)
         return success("The person can now see this team.")
 

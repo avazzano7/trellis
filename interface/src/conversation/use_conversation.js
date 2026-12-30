@@ -8,6 +8,8 @@ import {
 } from "../python_bridge";
 
 export function useConversation(startSignIn) {
+  const [id, setId] = useState(null);
+  const [title, setTitle] = useState("");
   const [messages, setMessages] = useState([]);
   const [working, setWorking] = useState(false);
   const [talkingAgentId, setTalkingAgentId] = useState(null);
@@ -35,8 +37,8 @@ export function useConversation(startSignIn) {
           text: "You've been signed out. Your conversation is still here.",
           needsSignIn: true,
         }),
-      showQuestion: ({ id, name, kind, question }) =>
-        startMessage({ speaker: name, kind, agentId: id, text: question, isQuestion: true }),
+      showQuestion: (question) => startMessage({ ...question, isQuestion: true }),
+      showTitle: setTitle,
     });
   }, []);
 
@@ -52,6 +54,15 @@ export function useConversation(startSignIn) {
   }
 
   return {
+    id,
+    title,
+    setTitle,
+    load(saved) {
+      setId(saved.id);
+      setTitle(saved.title);
+      setMessages(saved.messages);
+      setCanContinue(saved.canContinue);
+    },
     messages,
     working,
     canContinue,

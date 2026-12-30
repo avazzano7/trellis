@@ -4,23 +4,28 @@ import AgentIcon from "../shared/AgentIcon";
 import FormattedText from "../shared/FormattedText";
 import MessageBox from "../shared/MessageBox";
 import ThinkingDots from "../shared/ThinkingDots";
+import ConversationList from "./ConversationList";
 import Question from "./Question";
 import "./conversation.css";
 
-export default function Conversation({ conversation, team, progress }) {
+export default function Conversation({ conversation, team, progress, onNew, onOpen }) {
   const { messages, working, canContinue } = conversation;
   const [collapsed, setCollapsed] = useState(false);
+  const [listIsOpen, setListIsOpen] = useState(false);
   const [width, setWidth] = useState("33%");
   const [seenCount, setSeenCount] = useState(0);
 
   const statusOf = (agent) => progress[agent.id]?.status;
   const workingAgents = team.filter((agent) => statusOf(agent) === "working");
   const finishedCount = team.filter((agent) => statusOf(agent) === "done").length;
-  const questionCount = messages.filter((message) => message.isQuestion).length;
+
+  const openQuestionCount = messages.filter(
+    (message) => message.isQuestion && message.answer === undefined && !message.isClosed,
+  ).length;
 
   useEffect(() => {
-    if (questionCount > 0) setCollapsed(false);
-  }, [questionCount]);
+    if (openQuestionCount > 0) setCollapsed(false);
+  }, [openQuestionCount]);
 
   function handleResize(event) {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
@@ -57,8 +62,32 @@ export default function Conversation({ conversation, team, progress }) {
         onPointerMove={handleResize}
       />
       <header>
-        <h2>Conversation</h2>
+        <button
+          className="title"
+          title="Your conversations"
+          disabled={working}
+          aria-expanded={listIsOpen}
+          onClick={() => setListIsOpen(!listIsOpen)}
+        >
+          <h2>{conversation.title || "Conversation"}</h2>
+          <span aria-hidden="true">▾</span>
+        </button>
+        <button disabled={working} onClick={onNew}>
+          New
+        </button>
         <button onClick={collapse}>Hide</button>
+        {listIsOpen && (
+          <ConversationList
+            currentId={conversation.id}
+            onOpen={(id) => {
+              setListIsOpen(false);
+              onOpen(id);
+            }}
+            onRename={(id, title) => id === conversation.id && conversation.setTitle(title)}
+            onDelete={(id) => id === conversation.id && onNew()}
+            onClose={() => setListIsOpen(false)}
+          />
+        )}
       </header>
       <div className="messages">
         <div>
